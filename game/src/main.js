@@ -19,6 +19,7 @@ const st = {
   progress: (() => { try { return JSON.parse(localStorage.getItem('moonferry-progress') || '{}'); } catch { return {}; } })(),
   buttons: {}, hudButtons: {}, atlasRects: [], accuseRects: [], muted: false, startedAt: 0,
   returnTo: 'title', particles: [], lastTickSec: -1, touchDown: null,
+  deadlineAt: 0, pausedAt: 0, keyboardAim: false,
 };
 
 function loadCrossing(i, keepScore = false) {
@@ -31,9 +32,40 @@ function loadCrossing(i, keepScore = false) {
   st.streak = 0; st.hints = mode.hints; st.hintId = null; st.hintT = 0;
   st.timeLeft = mode.time; st.wrong = 0; st.pops = []; st.flash = null;
   st.accused = null; st.starsEarned = 0; st.loupe = mode.id === 'keen';
+  st.lastTickSec = -1; st.pausedAt = 0;
   if (!keepScore) st.score = 0;
   st.screen = 'play';
   st.startedAt = performance.now();
+  st.deadlineAt = st.startedAt + mode.time * 1000;
+}
+
+// Wall-clock deadline, not accumulated frame dt: a slow frame, a busy
+// tab, or a penalty that lands exactly on zero can never leave the HUD
+// sitting at 0:00 while play continues.
+function expireTimer() {
+  if (st.screen !== 'play' || st.found.size >= st.diffs.length) return false;
+  st.timeLeft = 0;
+  st.screen = 'timeup'; st.shake = 0.5; st.touchDown = null;
+  audio.bell();
+  pop(640, 150, 'THE BELL RINGS!', '#ff8a7a', 34);
+  return true;
+}
+function syncTimer(now = performance.now()) {
+  if (st.screen !== 'play' || params.has('shot')) return false;
+  st.timeLeft = Math.max(0, (st.deadlineAt - now) / 1000);
+  const sec = Math.ceil(st.timeLeft);
+  if (sec <= 10 && sec > 0 && sec !== st.lastTickSec) { st.lastTickSec = sec; audio.tickWarn(); }
+  return st.timeLeft <= 0 ? expireTimer() : false;
+}
+function pauseTimer() {
+  if (st.screen === 'play' && !st.pausedAt) st.pausedAt = performance.now();
+}
+function resumeTimer() {
+  if (st.pausedAt) {
+    st.deadlineAt += performance.now() - st.pausedAt;
+    st.pausedAt = 0;
+    syncTimer();
+  }
 }
 
 function pop(x, y, text, color = '#ffe95e', size = 25) {
@@ -81,10 +113,13 @@ function findDiff(d, px) {
 
 function wrongClick(x, y) {
   const penalty = CROSSINGS[st.crossing].mode.penalty;
-  st.wrong++; st.streak = 0; st.timeLeft = Math.max(0, st.timeLeft - penalty);
+  st.wrong++; st.streak = 0;
+  st.deadlineAt -= penalty * 1000;
+  st.timeLeft = Math.max(0, (st.deadlineAt - performance.now()) / 1000);
   st.flash = { x, y, age: 0 }; st.shake = 0.45;
   audio.wrong();
   pop(x, y - 34, `−${penalty}s`, '#ff8a7a', 26);
+  if (st.timeLeft <= 0) expireTimer();
 }
 
 function panelAt(x, y) {
@@ -117,16 +152,34 @@ function accuse(i) {
 
 const inRect = (x, y, r) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
+function openCodex() {
+  if (st.screen === 'play') { if (syncTimer()) return; pauseTimer(); st.returnTo = 'play'; }
+  else st.returnTo = 'title';
+  st.screen = 'codex';
+}
+function closeCodex() {
+  st.screen = st.returnTo;
+  if (st.screen === 'play') resumeTimer();
+}
+
 function onClick(x, y) {
   audio.ensure();
+  if (st.screen === 'play' && syncTimer()) return;
   if (!(st.screen === 'play' && panelAt(x, y))) audio.click();
+  // Visible BACK first, on every screen, exactly on its drawn rect.
+  if (inRect(x, y, st.buttons.back)) {
+    if (st.screen === 'codex') closeCodex();
+    else if (st.screen === 'atlas') st.screen = st.returnTo;
+    else if (st.screen !== 'title') { st.pausedAt = 0; st.screen = 'title'; }
+    return;
+  }
   if (st.screen === 'title') {
     if (inRect(x, y, st.buttons.start)) loadCrossing(st.crossing);
     else if (inRect(x, y, st.buttons.atlas)) { st.returnTo = 'title'; st.screen = 'atlas'; }
-    else if (inRect(x, y, st.buttons.codex)) { st.returnTo = 'title'; st.screen = 'codex'; }
+    else if (inRect(x, y, st.buttons.codex)) openCodex();
     return;
   }
-  if (st.screen === 'codex') { st.screen = st.returnTo; return; }
+  if (st.screen === 'codex') { closeCodex(); return; }
   if (st.screen === 'atlas') {
     if (inRect(x, y, st.buttons.back)) { st.screen = st.returnTo; return; }
     const hit = st.atlasRects.find(r => inRect(x, y, r));
@@ -151,7 +204,7 @@ function onClick(x, y) {
   if (inRect(x, y, st.hudButtons.hint)) { useHint(); return; }
   if (inRect(x, y, st.hudButtons.loupe)) { st.loupe = !st.loupe; audio.loupe(st.loupe); return; }
   if (inRect(x, y, st.hudButtons.sound)) { st.muted = audio.toggleMute(); return; }
-  if (inRect(x, y, st.hudButtons.codex)) { st.returnTo = 'play'; st.screen = 'codex'; return; }
+  if (inRect(x, y, st.hudButtons.codex)) { openCodex(); return; }
   const p = panelAt(x, y);
   if (!p) return;
   const d = st.diffs
@@ -163,20 +216,29 @@ function onClick(x, y) {
 
 function canvasPos(e) {
   const r = canvas.getBoundingClientRect();
-  return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  // Defence in depth: even if a host page/iframe stretches the element,
+  // map through the centred 16:9 picture area (the old object-fit:
+  // contain letterbox), never through the whole element box. This keeps
+  // the native crosshair, the loupe centre and the click point identical
+  // at every viewport aspect.
+  const scale = Math.min(r.width / W, r.height / H);
+  const drawnW = W * scale, drawnH = H * scale;
+  const left = r.left + (r.width - drawnW) / 2;
+  const top = r.top + (r.height - drawnH) / 2;
+  return { x: (e.clientX - left) / scale, y: (e.clientY - top) / scale };
 }
 // Mouse clicks on press. Touch: a tap clicks, a drag only moves the
 // loupe/reticle — so touch players can aim the glass without spending
 // a wrong press (touch-action:none in CSS keeps the drag ours).
 canvas.addEventListener('pointerdown', e => {
-  const p = canvasPos(e); st.mouse = p;
+  const p = canvasPos(e); st.mouse = p; st.keyboardAim = false;
   if (e.pointerType === 'touch' || e.pointerType === 'pen') { st.touchDown = { x: p.x, y: p.y, t: performance.now() }; audio.ensure(); return; }
   onClick(p.x, p.y);
 });
-canvas.addEventListener('pointermove', e => { st.mouse = canvasPos(e); });
+canvas.addEventListener('pointermove', e => { st.mouse = canvasPos(e); st.keyboardAim = false; });
 canvas.addEventListener('pointerup', e => {
   if (!st.touchDown) return;
-  const p = canvasPos(e), d = st.touchDown; st.touchDown = null; st.mouse = p;
+  const p = canvasPos(e), d = st.touchDown; st.touchDown = null; st.mouse = p; st.keyboardAim = false;
   if (Math.hypot(p.x - d.x, p.y - d.y) < 14 && performance.now() - d.t < 600) onClick(p.x, p.y);
 });
 canvas.addEventListener('pointercancel', () => { st.touchDown = null; });
@@ -186,20 +248,23 @@ window.addEventListener('keydown', e => {
   if (k === 'm') { st.muted = audio.toggleMute(); }
   else if (k === 'l') { st.loupe = !st.loupe; audio.loupe(st.loupe); }
   else if (k === 'h') useHint();
-  else if (k === 'escape') st.screen = (st.screen === 'atlas' || st.screen === 'codex') ? st.returnTo : 'title';
+  else if (k === 'escape') { if (st.screen === 'codex') closeCodex(); else st.screen = st.screen === 'atlas' ? st.returnTo : 'title'; }
   else if (k === 'a' && st.screen !== 'play') { st.returnTo = 'title'; st.screen = 'atlas'; }
-  else if (k === 'c') { if (st.screen === 'codex') st.screen = st.returnTo; else { st.returnTo = st.screen === 'play' ? 'play' : 'title'; st.screen = 'codex'; } }
+  else if (k === 'c') { if (st.screen === 'codex') closeCodex(); else openCodex(); }
   else if (k === 'enter') {
     if (st.screen === 'title') loadCrossing(st.crossing);
     else if (st.screen === 'clear' && st.accused != null) loadCrossing(st.crossing >= 71 ? 0 : st.crossing + 1, true);
     else if (st.screen === 'timeup') loadCrossing(st.crossing);
   }
   else if (k.startsWith('arrow')) {
+    st.keyboardAim = true;
     const step = 26;
     if (k === 'arrowleft') st.mouse.x -= step;
     if (k === 'arrowright') st.mouse.x += step;
     if (k === 'arrowup') st.mouse.y -= step;
     if (k === 'arrowdown') st.mouse.y += step;
+    st.mouse.x = Math.max(0, Math.min(W, st.mouse.x));
+    st.mouse.y = Math.max(0, Math.min(H, st.mouse.y));
     e.preventDefault();
   }
   else if (k === ' ') { onClick(st.mouse.x, st.mouse.y); e.preventDefault(); }
@@ -323,8 +388,10 @@ function drawPlay() {
   drawFooter(g, st);
   drawLoupe();
   drawPops(g, st);
-  // keyboard reticle (hidden while the loupe is up — it would cover the glass)
-  if (st.loupe) return;
+  // Keyboard reticle only. With a real pointer the native crosshair is
+  // the single pointer; drawing a second reticle beside it reads as an
+  // unsynchronised double cursor. Hidden under the loupe too.
+  if (st.loupe || !st.keyboardAim) return;
   g.strokeStyle = 'rgba(255,233,94,0.85)'; g.lineWidth = 2;
   g.beginPath(); g.arc(st.mouse.x, st.mouse.y, 13, 0, 7); g.stroke();
   g.beginPath(); g.moveTo(st.mouse.x - 19, st.mouse.y); g.lineTo(st.mouse.x - 7, st.mouse.y);
@@ -337,15 +404,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   st.t += dt;
-  if (st.screen === 'play' && !params.has('shot')) {
-    st.timeLeft = Math.max(0, st.timeLeft - dt);
-    const sec = Math.ceil(st.timeLeft);
-    if (sec <= 10 && sec > 0 && sec !== st.lastTickSec) { st.lastTickSec = sec; audio.tickWarn(); }
-    if (st.timeLeft <= 0 && st.found.size < st.diffs.length) {
-      st.screen = 'timeup'; st.shake = 0.5; audio.bell();
-      pop(640, 150, 'THE BELL RINGS!', '#ff8a7a', 34);
-    }
-  }
+  syncTimer(now);
   if (st.hintT > 0) st.hintT -= dt;
   if (st.shake > 0) st.shake -= dt;
   if (st.flash) { st.flash.age += dt; if (st.flash.age > 0.7) st.flash = null; }
@@ -429,7 +488,10 @@ window.__game = {
     screen: st.screen, crossing: st.crossing, found: st.found.size, total: st.diffs.length,
     left: st.diffs.length - st.found.size, score: st.score, streak: st.streak,
     wrong: st.wrong, hints: st.hints, hintId: st.hintId, hintT: +st.hintT.toFixed(2),
-    timeLeft: Math.round(st.timeLeft), loupe: st.loupe, accused: st.accused,
+    timeLeft: Math.round(st.timeLeft), timeLeftExact: +st.timeLeft.toFixed(3),
+    mouse: { x: +st.mouse.x.toFixed(2), y: +st.mouse.y.toFixed(2) }, keyboardAim: st.keyboardAim,
+    buttons: st.buttons, hudButtons: st.hudButtons,
+    loupe: st.loupe, accused: st.accused,
     shake: +st.shake.toFixed(2), flash: !!st.flash, particles: st.particles.length, audio: audio.state(),
     diffs: st.diffs.map(d => ({ id: d.id, tell: d.tell, x: Math.round(d.x), y: Math.round(d.y) })),
     culprit: CROSSINGS[st.crossing].culprit, mode: CROSSINGS[st.crossing].mode.id,
@@ -437,6 +499,7 @@ window.__game = {
   }),
   click: (x, y) => onClick(x, y),
   load: i => loadCrossing(i),
+  setTimeLeft: sec => { st.deadlineAt = performance.now() + sec * 1000; st.timeLeft = Math.max(0, sec); st.lastTickSec = -1; },
   hint: () => useHint(),
   accuse: i => accuse(i),
   panels: { left: PANEL_L, right: PANEL_R, pw: PW, ph: PH },

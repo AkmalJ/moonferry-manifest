@@ -28,6 +28,24 @@ function text(g, s, x, y, size, color = PAPER, align = 'left', weight = 'bold', 
   g.fillText(s, x, y);
 }
 
+// One unmistakable BACK button on every screen, drawn last by each
+// screen: opaque gold, ink text, hard outline and shadow. The old atlas
+// button was translucent at the very bottom edge and codex/clear/time-up
+// had no visible back button at all — players could not see the way out.
+export function drawBackButton(g, st, x = 14, y = 668, w = 132, h = 42) {
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.65)'; g.shadowBlur = 10; g.shadowOffsetY = 3;
+  const grad = g.createLinearGradient(x, y, x, y + h);
+  grad.addColorStop(0, '#fff3c4'); grad.addColorStop(0.55, '#ffd23f'); grad.addColorStop(1, '#e8963c');
+  g.fillStyle = grad; rr(g, x, y, w, h, 14); g.fill();
+  g.restore();
+  g.strokeStyle = INK; g.lineWidth = 3.2; rr(g, x, y, w, h, 14); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.4; rr(g, x + 4, y + 4, w - 8, h - 8, 10); g.stroke();
+  text(g, '◀ BACK', x + w / 2, y + h / 2 + 1, Math.min(20, h * 0.48), INK, 'center');
+  st.buttons = { ...(st.buttons || {}), back: { x, y, w, h } };
+  return st.buttons.back;
+}
+
 export function drawBackground(g) {
   const grad = g.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, '#0d1330'); grad.addColorStop(0.55, '#182254'); grad.addColorStop(1, '#0a0f2a');
@@ -144,7 +162,10 @@ export function drawTopHud(g, st) {
   g.beginPath(); g.arc(bx + bw * (st.crossing + 0.5) / 72, 50, 4.6, 0, 7);
   g.fillStyle = '#ff5d8f'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.stroke();
   // time + score
-  const mm = Math.floor(Math.max(0, st.timeLeft) / 60), ss = String(Math.floor(Math.max(0, st.timeLeft) % 60)).padStart(2, '0');
+  // Ceil, never floor: 0.4s left must read 0:01, not a lying 0:00
+  // while the crossing is still playable.
+  const shownSec = Math.ceil(Math.max(0, st.timeLeft));
+  const mm = Math.floor(shownSec / 60), ss = String(shownSec % 60).padStart(2, '0');
   text(g, 'TIME', 830, 19, 11, GOLD, 'center');
   text(g, `${mm}:${ss}`, 830, 42, 25, st.timeLeft < 30 ? '#ff8a7a' : PAPER, 'center');
   text(g, 'SCORE', 918, 19, 11, GOLD, 'center');
@@ -319,6 +340,7 @@ export function drawFooter(g, st) {
   g.fillStyle = 'rgba(255,93,143,0.22)'; rr(g, 400, 597, 148, 21, 10.5); g.fill();
   g.strokeStyle = '#ff5d8f'; g.lineWidth = 1.6; rr(g, 400, 597, 148, 21, 10.5); g.stroke();
   text(g, hiding, 474, 608, 12.5, '#ffd7e6', 'center');
+  drawBackButton(g, st, 214, 596, 104, 25);
   if (lastTwo.length) {
     lastTwo.forEach((d, i) => {
       const n = st.diffs.indexOf(d) + 1;
@@ -512,6 +534,7 @@ export function drawTitle(g, st, scene) {
     return { x, y: 678, w: 236, h: 36 };
   };
   st.buttons = { start: btn(258, '▶  SET SAIL', '#ffd23f'), atlas: btn(522, '72-CROSSING ATLAS', '#9fe8c0'), codex: btn(786, '20-KIND CODEX', '#ffb3c7') };
+  drawBackButton(g, st, 14, 678, 132, 36);
 }
 
 export function drawAtlas(g, st) {
@@ -775,11 +798,8 @@ export function drawAtlas(g, st) {
   });
   text(g, `Modes: ${MODES.map(m => m.name).join(' · ')} — click a crossing to sail it`, 640, 683, 15.5, '#cdd8ff', 'center', 'normal');
   text(g, '18 misprints on every card above — 72 × 18 = 1,296 proven', 640, 704, 15, GOLD, 'center');
-  // touch-visible way back (ESC alone strands touch players here)
-  g.fillStyle = 'rgba(255,184,77,0.16)'; rr(g, 14, 676, 128, 34, 15); g.fill();
-  g.strokeStyle = GOLD; g.lineWidth = 2; rr(g, 14, 676, 128, 34, 15); g.stroke();
-  text(g, '◀ BACK', 78, 694, 16, '#ffeec2', 'center');
-  st.buttons = { back: { x: 14, y: 676, w: 128, h: 34 } };
+  st.buttons = {};
+  drawBackButton(g, st, 14, 668, 132, 42);
 }
 
 export function drawCodex(g, st) {
@@ -793,7 +813,7 @@ export function drawCodex(g, st) {
   text(g, '20 KINDS OF MISPRINT', 1246, 34, 24, '#fff8e6', 'right');
   const caught = TELLS.filter(t => st.diffs.some(d => d.tell === t.id && st.found.has(d.id))).length;
   text(g, `each entry: the departure manifest, then the arrival lie — ${caught} of 20 kinds caught this crossing · counts across all ${TOTAL_MISPRINTS} misprints`, 34, 70, 15.5, '#cdd8ff', 'left', 'normal');
-  text(g, 'click or ESC to return', 1246, 66, 14, '#ffb3c7', 'right', 'normal');
+  text(g, 'BACK or ESC to return', 1246, 66, 14, '#ffb3c7', 'right', 'normal');
   g.strokeStyle = 'rgba(255,184,77,0.85)'; g.lineWidth = 2.6; g.lineCap = 'round';
   g.beginPath(); g.moveTo(34, 82); g.lineTo(1246, 82); g.stroke();
   g.fillStyle = '#ffb84d'; g.beginPath(); g.arc(640, 82, 5, 0, 7); g.fill();
@@ -866,7 +886,9 @@ export function drawCodex(g, st) {
     g.strokeStyle = 'rgba(255,214,140,0.5)'; g.lineWidth = 1.2; rr(g, x + 12, y + 109, cw - 24, 20, 10); g.stroke();
     text(g, phraseFor(t.id, CODEX_LABEL[t.id]), x + cw / 2, y + 119.5, 13.5, '#ffeec2', 'center', 'normal');
   });
-  text(g, `20 kinds · ${TOTAL_MISPRINTS.toLocaleString('en-US')} misprints · 72 crossings · 6 ferrymen — every count above is generated, not claimed`, 640, 688, 15, GOLD, 'center');
+  text(g, `20 kinds · ${TOTAL_MISPRINTS.toLocaleString('en-US')} misprints · 72 crossings · 6 ferrymen — every count above is generated, not claimed`, 706, 688, 15, GOLD, 'center');
+  st.buttons = {};
+  drawBackButton(g, st, 14, 668, 132, 42);
 }
 const CODEX_LABEL = {
   recoloured: 'owl passenger', vanished: 'dock lantern', swapped: 'cargo crate', turned: 'ferry flag',
@@ -924,6 +946,7 @@ export function drawClearModal(g, st) {
       next: btn2(372, st.crossing >= 71 ? '↺  SAIL AGAIN' : 'NEXT CROSSING ▶', '#ffd23f'),
       atlas: btn2(658, '72-CROSSING ATLAS', '#9fe8c0'),
     };
+    drawBackButton(g, st, 14, 668, 132, 42);
     return;
   }
   st.accuseRects = [];
@@ -974,6 +997,7 @@ export function drawClearModal(g, st) {
     next: btn(372, st.crossing >= 71 ? '↺  SAIL AGAIN' : 'NEXT CROSSING ▶', '#ffd23f'),
     atlas: btn(658, '72-CROSSING ATLAS', '#9fe8c0'),
   };
+  drawBackButton(g, st, 14, 668, 132, 42);
 }
 
 export function drawTimeUpModal(g, st) {
@@ -993,4 +1017,5 @@ export function drawTimeUpModal(g, st) {
   };
   st.accuseRects = [];
   st.buttons = { retry: btn(372, '↺  SAIL IT AGAIN', '#ffd23f'), atlas: btn(658, '72-CROSSING ATLAS', '#9fe8c0') };
+  drawBackButton(g, st, 14, 668, 132, 42);
 }
