@@ -85,7 +85,25 @@ function buildItems(crossing) {
   for (let i = 0; i < 4; i++) add('buoy', 58 + i * 162 + J(20), 486 - (i % 2) * 26, { c1: ['#ff5d8f', '#4dd8ff', '#ffd23f', '#8dff6a'][i], label: 'buoy', slot: false, s: 0.8 });
   add('fish', 150 + J(30), 502, { c1: '#ffd23f', label: 'jumping fish', s: 0.7, slot: false });
   add('fish', 500 + J(24), 446, { c1: '#8dff6a', label: 'jumping fish', s: 0.65, slot: false });
-  return { items, route };
+  // Route composition: the ferry itself sits differently on every route —
+  // shifted, lowered, stretched or narrowed — so panels differ in layout,
+  // not just palette. Hull is drawn with the same transform (drawPanel).
+  const LAYOUTS = [
+    { dx: 0, dy: 0, sx: 1 },      // harbour: centred, classic
+    { dx: -30, dy: 12, sx: 0.93 }, // ember: low, left, narrow
+    { dx: 12, dy: -8, sx: 1.02 },  // glacier: high, right, wide
+    { dx: 0, dy: 18, sx: 0.9 },    // canal: low under the arch, small
+    { dx: -18, dy: -14, sx: 0.97 },// rosewater: raised, left
+    { dx: 20, dy: 6, sx: 1.02 },   // starfall: right, wide
+  ];
+  const layout = LAYOUTS[crossing.route];
+  const FERRY = ['mast', 'flag', 'chimney', 'smoke', 'wheel', 'sign', 'bulbs', 'portholes', 'lifering', 'anchor', 'rope', 'passenger', 'cat', 'umbrella', 'telescope', 'crate', 'barrel', 'sack', 'deckLamps', 'bunting'];
+  for (const it of items) {
+    if (!FERRY.includes(it.type)) continue;
+    it.x = 300 + (it.x - 300) * layout.sx + layout.dx;
+    it.y += layout.dy;
+  }
+  return { items, route, layout };
 }
 
 const TELL_PHRASE = {
@@ -137,7 +155,7 @@ export function applyTell(it, tell, k = 0) {
 }
 
 export function buildCrossing(crossing) {
-  const { items, route } = buildItems(crossing);
+  const { items, route, layout } = buildItems(crossing);
   const r = rng(crossing.seed * 7 + 13);
   const slots = items.filter(i => i.slot);
   // the culprit's signature tells dominate (5+5 of 18) so evidence dots
@@ -147,7 +165,7 @@ export function buildCrossing(crossing) {
   const signs = FERRYMEN[crossing.culprit].signs;
   const others = TELLS.map(t => t.id).filter(id => !signs.includes(id));
   // rotate the 8 non-signature slots through all 18 other kinds so every
-  // one of the 20 kinds genuinely occurs across the 36 crossings.
+  // one of the 20 kinds genuinely occurs across the 72 crossings.
   const rot = (crossing.index * 5) % others.length;
   const rotated = others.map((_, i) => others[(rot + i) % others.length]);
   const tellList = [
@@ -204,7 +222,7 @@ export function buildCrossing(crossing) {
   });
   // swapped partners moved too: refresh diff coords from right items
   diffs.forEach(d => { const it = right[d.id]; d.x = it.x + (it.dx || 0); d.y = it.y + (it.dy || 0) + (YOFF[it.type] || 0); });
-  return { route, left: items, right, diffs };
+  return { route, layout, left: items, right, diffs };
 }
 
 // ---------- painting helpers ----------
@@ -559,11 +577,11 @@ const DRAW = {
   bulbs(g, it) {
     const n = it.n || 9, cols = ['#ffd23f', '#ff5d8f', '#4dd8ff', '#8dff6a', '#ff9f43'];
     g.strokeStyle = 'rgba(16,20,48,0.9)'; g.lineWidth = 2.4;
-    g.beginPath(); g.moveTo(118, 150); g.quadraticCurveTo(300, 206, 482, 150); g.stroke();
+    g.beginPath(); g.moveTo(it.x - 182, it.y - 26); g.quadraticCurveTo(it.x, it.y + 30, it.x + 182, it.y - 26); g.stroke();
     for (let i = 0; i < n; i++) {
       const t = n === 1 ? 0.5 : i / (n - 1);
-      const x = (1 - t) * (1 - t) * 118 + 2 * (1 - t) * t * 300 + t * t * 482;
-      const y = (1 - t) * (1 - t) * 150 + 2 * (1 - t) * t * 206 + t * t * 150;
+      const x = (1 - t) * (1 - t) * (it.x - 182) + 2 * (1 - t) * t * it.x + t * t * (it.x + 182);
+      const y = (1 - t) * (1 - t) * (it.y - 26) + 2 * (1 - t) * t * (it.y + 30) + t * t * (it.y - 26);
       const c = it.c1 !== '#ffd23f' ? it.c1 : cols[i % cols.length];
       const glow = g.createRadialGradient(x, y + 9, 2, x, y + 9, 17);
       glow.addColorStop(0, c + 'cc'); glow.addColorStop(1, c + '00');
@@ -575,10 +593,10 @@ const DRAW = {
   portholes(g, it) {
     const n = it.n || 5;
     for (let i = 0; i < n; i++) {
-      const x = 300 + (i - (n - 1) / 2) * 74;
-      circ(g, x, 368, 15, it.c1);
-      g.strokeStyle = '#c9973f'; g.lineWidth = 4; g.beginPath(); g.arc(x, 368, 15, 0, 7); g.stroke();
-      gloss(g, x - 5, 362, 5, 3.4);
+      const x = it.x + (i - (n - 1) / 2) * 74;
+      circ(g, x, it.y + 62, 15, it.c1);
+      g.strokeStyle = '#c9973f'; g.lineWidth = 4; g.beginPath(); g.arc(x, it.y + 62, 15, 0, 7); g.stroke();
+      gloss(g, x - 5, it.y + 56, 5, 3.4);
     }
   },
   lifering(g, it) {
@@ -824,11 +842,11 @@ const DRAW = {
   bunting(g, it) {
     const n = it.n || 8, cols = ['#ff5d8f', '#ffd23f', '#4dd8ff', '#8dff6a'];
     g.strokeStyle = 'rgba(16,20,48,0.9)'; g.lineWidth = 2.2;
-    g.beginPath(); g.moveTo(96, 96); g.quadraticCurveTo(300, 152, 504, 96); g.stroke();
+    g.beginPath(); g.moveTo(it.x - 204, it.y - 22); g.quadraticCurveTo(it.x, it.y + 34, it.x + 204, it.y - 22); g.stroke();
     for (let i = 0; i < n; i++) {
       const t = n === 1 ? 0.5 : i / (n - 1);
-      const x = (1 - t) * (1 - t) * 96 + 2 * (1 - t) * t * 300 + t * t * 504;
-      const y = (1 - t) * (1 - t) * 96 + 2 * (1 - t) * t * 152 + t * t * 96;
+      const x = (1 - t) * (1 - t) * (it.x - 204) + 2 * (1 - t) * t * it.x + t * t * (it.x + 204);
+      const y = (1 - t) * (1 - t) * (it.y - 22) + 2 * (1 - t) * t * (it.y + 34) + t * t * (it.y - 22);
       g.fillStyle = it.c1 !== '#ff5d8f' ? it.c1 : cols[i % cols.length];
       g.strokeStyle = OUT; g.lineWidth = 1.8;
       g.beginPath(); g.moveTo(x - 11, y); g.lineTo(x + 11, y); g.lineTo(x, y + 21); g.closePath(); g.fill(); g.stroke();
@@ -851,7 +869,7 @@ const DRAW = {
   deckLamps(g, it) {
     const n = it.n || 4;
     for (let i = 0; i < n; i++) {
-      const x = 300 + (i - (n - 1) / 2) * 118, y = it.y;
+      const x = it.x + (i - (n - 1) / 2) * 118, y = it.y;
       const glow = g.createRadialGradient(x, y - 12, 2, x, y - 12, 26);
       glow.addColorStop(0, 'rgba(255,214,110,0.75)'); glow.addColorStop(1, 'rgba(255,214,110,0)');
       g.fillStyle = glow; g.fillRect(x - 27, y - 39, 54, 54);
@@ -907,8 +925,15 @@ export function drawPanel(g, scene, side, t) {
   const layer = { moon: 1, cloud: 2, bird: 2, shooting: 2, starCluster: 2, landmark: 3, mast: 4, flag: 5, chimney: 5, smoke: 5, bunting: 5, bulbs: 6, sign: 7, wheel: 7, umbrella: 8, telescope: 8, passenger: 9, cat: 9, crate: 9, barrel: 9, sack: 9, lifering: 10, portholes: 10, anchor: 10, rope: 10, deckLamps: 10, lampPost: 11, buoy: 11, fish: 11, reeds: 12, reflection: 4, dockCrate: 11 };
   const sorted = [...items].sort((a, b) => (layer[a.type] || 8) - (layer[b.type] || 8));
   let hullDrawn = false;
+  const paintHull = () => {
+    const L = scene.layout || { dx: 0, dy: 0, sx: 1 };
+    g.save();
+    g.translate(300 + L.dx, 330 + L.dy); g.scale(L.sx, 1); g.translate(-300, -330);
+    drawFerryHull(g, scene.route);
+    g.restore();
+  };
   for (const it of sorted) {
-    if (!hullDrawn && (layer[it.type] || 8) >= 4) { drawFerryHull(g, scene.route); hullDrawn = true; }
+    if (!hullDrawn && (layer[it.type] || 8) >= 4) { paintHull(); hullDrawn = true; }
     if (it.hidden) continue;
     const paint = (ox, oy, alpha) => {
       g.save();
@@ -925,7 +950,7 @@ export function drawPanel(g, scene, side, t) {
     if (it.double) paint(34, -14, 0.92); // painted twice, offset twin
     paint(0, 0, it.alpha == null ? 1 : it.alpha);
   }
-  if (!hullDrawn) drawFerryHull(g, scene.route);
+  if (!hullDrawn) paintHull();
   // nearest foreground layer: big dock lanterns + rope rail framing the
   // water, identical on both manifests (density, not a difference).
   for (const fx of [30, PW - 30]) {
@@ -943,6 +968,27 @@ export function drawPanel(g, scene, side, t) {
   g.beginPath(); g.moveTo(30, 492); g.quadraticCurveTo(300, 528, PW - 30, 492); g.stroke();
   g.strokeStyle = 'rgba(90,60,30,0.9)'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(30, 496); g.quadraticCurveTo(300, 532, PW - 30, 496); g.stroke();
+  // painted texture: seeded brush dabs + grain + vignette over the whole
+  // plate (identical both manifests), pushing vector toward painted.
+  const pr = rng((scene.seed || 1) * 17 + 9);
+  g.save(); g.beginPath(); g.rect(0, 0, PW, PH); g.clip();
+  for (let i = 0; i < 260; i++) {
+    const x = pr() * PW, y = pr() * PH, len = 8 + pr() * 26;
+    g.strokeStyle = pr() > 0.5 ? 'rgba(255,244,214,0.055)' : 'rgba(4,8,30,0.07)';
+    g.lineWidth = 2 + pr() * 3.4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y + (pr() - 0.5) * 7); g.stroke();
+  }
+  for (let i = 0; i < 420; i++) {
+    g.fillStyle = pr() > 0.5 ? 'rgba(255,248,230,0.10)' : 'rgba(6,10,34,0.12)';
+    g.fillRect(pr() * PW, pr() * PH, 1.7, 1.7);
+  }
+  const vig = g.createRadialGradient(300, 250, 210, 300, 260, 470);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(4,6,26,0.34)');
+  g.fillStyle = vig; g.fillRect(0, 0, PW, PH);
+  const shaft = g.createLinearGradient(0, 0, PW, PH);
+  shaft.addColorStop(0, 'rgba(255,236,180,0.10)'); shaft.addColorStop(0.5, 'rgba(255,255,255,0)'); shaft.addColorStop(1, 'rgba(10,10,50,0.14)');
+  g.fillStyle = shaft; g.fillRect(0, 0, PW, PH);
+  g.restore();
   // paper manifest frame inner line
   g.strokeStyle = 'rgba(255,238,194,0.5)'; g.lineWidth = 2; g.strokeRect(5, 5, PW - 10, PH - 10);
 }
@@ -967,7 +1013,7 @@ export function drawTellExample(g, tell, x, y, after) {
   // anchor each icon type so it sits centred in its codex cell
   const anchorY = { passenger: 44, lampPost: 36, crate: 24, flag: 4, bulbs: 24, fish: 0, buoy: 8, umbrella: 16, cat: 26, barrel: 24, moon: 0, sign: 0, sack: 36, lifering: 0 }[type] || 0;
   if (type === 'bulbs') { // lantern string is drawn at panel coords: recentre
-    g.save(); g.translate(x, y); g.scale(0.55, 0.55); g.translate(-300, -184);
+    g.save(); g.translate(x, y); g.scale(0.55, 0.55); g.translate(0, -2);
     if (after) applyTell(it, tell, 1);
     if (!it.hidden) DRAW.bulbs(g, it, ROUTES[0]);
     g.restore(); return label;

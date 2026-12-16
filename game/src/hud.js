@@ -71,7 +71,7 @@ export function drawTopHud(g, st) {
     g.beginPath(); g.moveTo(dx, 16); g.lineTo(dx, 50); g.stroke();
   }
   text(g, 'MOONFERRY MANIFEST', 34, 24, 20, GOLD);
-  text(g, `${route.name} · Crossing ${st.crossing + 1}/36 · “${c.name}”`, 34, 45, 13, '#dbe4ff', 'left', 'normal');
+  text(g, `${route.name} · Crossing ${st.crossing + 1}/72 · “${c.name}”`, 34, 45, 13, '#dbe4ff', 'left', 'normal');
   // mode chip, one line, right-aligned in the title zone
   g.fillStyle = 'rgba(255,93,143,0.30)'; rr(g, 344, 17, 92, 32, 16); g.fill();
   g.strokeStyle = '#ff5d8f'; g.lineWidth = 1.8; rr(g, 344, 17, 92, 32, 16); g.stroke();
@@ -245,7 +245,7 @@ export function drawFooter(g, st) {
   plaque(g, 14, 592, 1252, 120);
   // two zoned halves with a divider: log + taxonomy | suspects
   g.strokeStyle = 'rgba(255,214,140,0.28)'; g.lineWidth = 1.4;
-  g.beginPath(); g.moveTo(596, 602); g.lineTo(596, 702); g.stroke();
+  g.beginPath(); g.moveTo(556, 602); g.lineTo(556, 702); g.stroke();
   // manifest log (teaching): header row, then two big lines with clear air.
   // v7: taxonomy chips removed from footer (codex proves the 16 kinds);
   // the freed row carries hints/streak/miss as three large pills.
@@ -253,9 +253,9 @@ export function drawFooter(g, st) {
   const foundList = st.diffs.filter(d => st.found.has(d.id));
   const lastTwo = foundList.slice(-2);
   const hiding = `${st.diffs.length - foundList.length} STILL HIDING`;
-  g.fillStyle = 'rgba(255,93,143,0.22)'; rr(g, 440, 597, 148, 21, 10.5); g.fill();
-  g.strokeStyle = '#ff5d8f'; g.lineWidth = 1.6; rr(g, 440, 597, 148, 21, 10.5); g.stroke();
-  text(g, hiding, 514, 608, 12.5, '#ffd7e6', 'center');
+  g.fillStyle = 'rgba(255,93,143,0.22)'; rr(g, 400, 597, 148, 21, 10.5); g.fill();
+  g.strokeStyle = '#ff5d8f'; g.lineWidth = 1.6; rr(g, 400, 597, 148, 21, 10.5); g.stroke();
+  text(g, hiding, 474, 608, 12.5, '#ffd7e6', 'center');
   if (lastTwo.length) {
     lastTwo.forEach((d, i) => {
       const n = st.diffs.indexOf(d) + 1;
@@ -274,13 +274,13 @@ export function drawFooter(g, st) {
     ['20 KINDS · C', '#dbe4ff'],
   ];
   pills.forEach(([label, color], i) => {
-    const x = 34 + i * 136;
-    g.fillStyle = 'rgba(255,255,255,0.07)'; rr(g, x, 672, 128, 32, 16); g.fill();
-    g.strokeStyle = color; g.lineWidth = 1.8; rr(g, x, 672, 128, 32, 16); g.stroke();
-    text(g, label, x + 64, 689, 15.5, color, 'center');
+    const x = 34 + i * 128;
+    g.fillStyle = 'rgba(255,255,255,0.07)'; rr(g, x, 672, 120, 32, 16); g.fill();
+    g.strokeStyle = color; g.lineWidth = 1.8; rr(g, x, 672, 120, 32, 16); g.stroke();
+    text(g, label, x + 60, 689, 15, color, 'center');
   });
   // ferrymen suspect cards + evidence leader (second system at a glance)
-  text(g, 'WHO FORGED IT?', 608, 610, 16, GOLD);
+  text(g, 'WHO FORGED IT?', 568, 610, 16, GOLD);
   const evs = FERRYMEN.map((f, i) => evidenceFor(st, i));
   const lead = evs.indexOf(Math.max(...evs));
   if (evs[lead] > 0) {
@@ -289,22 +289,22 @@ export function drawFooter(g, st) {
     text(g, `👑 LEAD: ${FERRYMEN[lead].name.replace(' the Clerk', '')} · evidence ${evs[lead]}`, 1132, 608, 12.5, '#ffd7e6', 'center');
   }
   FERRYMEN.forEach((f, i) => {
-    const cx = 608 + i * 110, cy = 624, ev = evs[i];
+    const cx = 568 + i * 114, cy = 624, ev = evs[i];
     const hot = ev >= 4 || (ev > 0 && i === lead);
     g.fillStyle = hot ? 'rgba(255,93,143,0.20)' : 'rgba(255,255,255,0.05)';
-    rr(g, cx, cy, 104, 80, 10); g.fill();
+    rr(g, cx, cy, 108, 80, 10); g.fill();
     g.strokeStyle = hot ? '#ff5d8f' : 'rgba(255,214,140,0.45)'; g.lineWidth = hot ? 2.6 : 1.6;
-    rr(g, cx, cy, 104, 80, 10); g.stroke();
-    ferrymanPortrait(g, f, cx + 52, cy + 24, 0.72);
+    rr(g, cx, cy, 108, 80, 10); g.stroke();
+    ferrymanPortrait(g, f, cx + 54, cy + 23, 0.74);
     if (i === lead && ev > 0) {
-      g.beginPath(); g.arc(cx + 93, cy + 10, 10, 0, 7); g.fillStyle = '#ffe95e'; g.fill();
+      g.beginPath(); g.arc(cx + 97, cy + 10, 10, 0, 7); g.fillStyle = '#ffe95e'; g.fill();
       g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke();
-      text(g, '👑', cx + 93, cy + 10.5, 11, INK, 'center');
+      text(g, '👑', cx + 97, cy + 10.5, 11, INK, 'center');
     }
-    text(g, f.name.replace(' the Clerk', ''), cx + 52, cy + 55, 15, '#fff8e6', 'center');
-    text(g, f.signs.join(' + '), cx + 52, cy + 67, 11.5, GOLD, 'center');
+    text(g, f.name.replace(' the Clerk', ''), cx + 54, cy + 55, 16.5, '#fff8e6', 'center');
+    text(g, f.signs.join(' + '), cx + 54, cy + 67, 12, GOLD, 'center');
     for (let d = 0; d < 6; d++) {
-      g.beginPath(); g.arc(cx + 27 + d * 10, cy + 75, 3.6, 0, 7);
+      g.beginPath(); g.arc(cx + 29 + d * 10, cy + 75, 3.6, 0, 7);
       g.fillStyle = d < ev ? '#ff5d8f' : 'rgba(255,255,255,0.22)'; g.fill();
     }
   });
@@ -389,7 +389,7 @@ export function drawTitle(g, st, scene) {
   text(g, 'MANIFEST', 56, 134, 64, '#fff8e6');
   text(g, 'One forger rewrites every manifest.', 58, 178, 21, '#cdd8ff', 'left', 'normal');
   text(g, 'Spot the lies, then accuse.', 58, 204, 21, '#cdd8ff', 'left', 'normal');
-  const pills = ['36 CROSSINGS', '648 MISPRINTS', '20 TELL KINDS', '6 FERRYMEN'];
+  const pills = ['72 CROSSINGS', '1,296 MISPRINTS', '20 TELL KINDS', '6 FERRYMEN'];
   pills.forEach((p, i) => {
     const x = 56 + (i % 2) * 208, y = 228 + Math.floor(i / 2) * 44;
     g.fillStyle = 'rgba(20,26,64,0.92)'; rr(g, x, y, 196, 36, 18); g.fill();
@@ -420,31 +420,31 @@ export function drawTitle(g, st, scene) {
     text(g, label, x + 118, 697, 19, INK, 'center');
     return { x, y: 678, w: 236, h: 36 };
   };
-  st.buttons = { start: btn(258, '▶  SET SAIL', '#ffd23f'), atlas: btn(522, '36-CROSSING ATLAS', '#9fe8c0'), codex: btn(786, '20-KIND CODEX', '#ffb3c7') };
+  st.buttons = { start: btn(258, '▶  SET SAIL', '#ffd23f'), atlas: btn(522, '72-CROSSING ATLAS', '#9fe8c0'), codex: btn(786, '20-KIND CODEX', '#ffb3c7') };
 }
 
 export function drawAtlas(g, st) {
   drawBackground(g);
-  text(g, 'THE 36-CROSSING ATLAS', 640, 34, 34, GOLD, 'center');
-  text(g, `6 routes × 6 crossings · ${TOTAL_MISPRINTS} misprints · 20 tell kinds · 6 modes · 6 ferrymen — every crossing proven below`, 640, 64, 16.5, '#fff8e6', 'center');
-  const x0 = 184, y0 = 86, tw = 168, th = 88, gap = 7;
+  text(g, 'THE 72-CROSSING ATLAS', 640, 34, 34, GOLD, 'center');
+  text(g, `6 routes × 12 crossings · ${TOTAL_MISPRINTS.toLocaleString('en-US')} misprints · 20 tell kinds · 6 modes · 6 ferrymen — every crossing proven below`, 640, 64, 16.5, '#fff8e6', 'center');
+  const x0 = 148, y0 = 86, tw = 88, th = 88, gap = 5;
   st.atlasRects = [];
   // route rail: one named route card per row, never clipped
   ROUTES.forEach((route, r) => {
     const y = y0 + r * (th + gap);
-    const grad = g.createLinearGradient(14, y, 172, y + th);
+    const grad = g.createLinearGradient(14, y, 140, y + th);
     grad.addColorStop(0, route.sky[1]); grad.addColorStop(1, route.water[1]);
-    g.fillStyle = grad; rr(g, 14, y, 158, th, 12); g.fill();
-    g.strokeStyle = route.accent; g.lineWidth = 2; rr(g, 14, y, 158, th, 12); g.stroke();
+    g.fillStyle = grad; rr(g, 14, y, 126, th, 12); g.fill();
+    g.strokeStyle = route.accent; g.lineWidth = 2; rr(g, 14, y, 126, th, 12); g.stroke();
     const words = route.name.toUpperCase().split(' ');
-    text(g, words[0], 93, y + 24, 17, route.accent, 'center');
-    text(g, words.slice(1).join(' '), 93, y + 45, 17, '#fff8e6', 'center');
-    text(g, `✦ ${route.landmark} ✦`, 93, y + 65, 13, '#cdd8ff', 'center', 'normal');
-    text(g, '6 crossings · 108 misprints', 93, y + 80, 12, '#ffeec2', 'center');
+    text(g, words[0], 77, y + 24, 16, route.accent, 'center');
+    text(g, words.slice(1).join(' '), 77, y + 45, 16, '#fff8e6', 'center');
+    text(g, `✦ ${route.landmark} ✦`, 77, y + 65, 12.5, '#cdd8ff', 'center', 'normal');
+    text(g, '12 crossings · 216 lies', 77, y + 80, 11.5, '#ffeec2', 'center');
   });
   const coats = ['#e4572e', '#2e86ab', '#f2c14e', '#7fb069', '#bc4b8c', '#5e60ce', '#e07a5f', '#3d8bfd'];
   CROSSINGS.forEach((c, i) => {
-    const col = i % 6, row = Math.floor(i / 6);
+    const col = i % 12, row = Math.floor(i / 12);
     const x = x0 + col * (tw + gap), y = y0 + row * (th + gap);
     const route = ROUTES[c.route];
     let seed = c.seed; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -455,7 +455,7 @@ export function drawAtlas(g, st) {
     for (let s = 0; s < 16; s++) { g.globalAlpha = 0.35 + rnd() * 0.65; g.fillStyle = '#fff8d6'; g.beginPath(); g.arc(x + rnd() * tw, y + rnd() * 44, rnd() * 1.4 + 0.6, 0, 7); g.fill(); }
     g.globalAlpha = 1;
     // composition variety: hills, moon bank and ferry scale/heading
-    // change by route+leg so 36 cards are not one template recoloured.
+    // change by route+leg so 72 cards are not one template recoloured.
     g.fillStyle = 'rgba(8,14,40,0.55)';
     g.beginPath(); g.moveTo(x, y + 58);
     for (let hx = 0; hx <= tw; hx += 24) g.lineTo(x + hx, y + 44 + Math.sin(hx * 0.05 + c.seed) * 9);
@@ -495,10 +495,10 @@ export function drawAtlas(g, st) {
     }
     // ferry with this crossing's cast colours + lantern string;
     // heading flips and scale breathes by leg (composition variety)
-    const fx = x + 26 + (c.leg % 3) * 7, fy = y + 52;
+    const fx = x + 2 + (c.leg % 3) * 3, fy = y + 52;
     g.save();
     g.translate(x + tw / 2, fy);
-    g.scale((c.leg % 2 ? -1 : 1) * (0.98 + (c.leg % 3) * 0.08), 0.98 + (c.route % 3) * 0.05);
+    g.scale((c.leg % 2 ? -1 : 1) * (0.8 + (c.leg % 3) * 0.06), 0.98 + (c.route % 3) * 0.05);
     g.translate(-(x + tw / 2), -fy);
     g.fillStyle = route.hull; g.strokeStyle = INK; g.lineWidth = 1.8;
     g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + 92, fy); g.lineTo(fx + 80, fy + 15); g.lineTo(fx + 12, fy + 15); g.closePath(); g.fill(); g.stroke();
@@ -543,28 +543,28 @@ export function drawAtlas(g, st) {
     g.strokeStyle = st.crossing === i ? '#ffe95e' : 'rgba(255,214,140,0.55)'; g.lineWidth = st.crossing === i ? 3.4 : 1.6;
     rr(g, x, y, tw, th, 10); g.stroke();
     // number badge + stars/misprints pill
-    g.beginPath(); g.arc(x + 15, y + th - 10, 10, 0, 7); g.fillStyle = GOLD; g.fill();
+    g.beginPath(); g.arc(x + 11, y + th - 10, 9, 0, 7); g.fillStyle = GOLD; g.fill();
     g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
-    text(g, String(i + 1), x + 15, y + th - 9.4, 12, INK, 'center');
-    text(g, c.name, x + 30, y + th - 9.4, 15.5, '#fff8e6');
+    text(g, String(i + 1), x + 11, y + th - 9.4, 10.5, INK, 'center');
+    text(g, c.name, x + 23, y + th - 9.4, 10.5, '#fff8e6');
     const stars = st.progress[c.index] || 0;
-    g.fillStyle = 'rgba(10,14,40,0.85)'; rr(g, x + tw - 76, y + 6, 70, 18, 9); g.fill();
-    g.strokeStyle = 'rgba(255,214,140,0.7)'; g.lineWidth = 1.4; rr(g, x + tw - 76, y + 6, 70, 18, 9); g.stroke();
-    text(g, stars ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '18 lies', x + tw - 41, y + 15.4, 11.5, stars ? '#ffe95e' : '#ffeec2', 'center');
+    g.fillStyle = 'rgba(10,14,40,0.85)'; rr(g, x + tw - 44, y + 26, 40, 16, 8); g.fill();
+    g.strokeStyle = 'rgba(255,214,140,0.7)'; g.lineWidth = 1.4; rr(g, x + tw - 44, y + 26, 40, 16, 8); g.stroke();
+    text(g, stars ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '18 lies', x + tw - 24, y + 34.4, 10, stars ? '#ffe95e' : '#ffeec2', 'center');
     // mode tag: named rule variety on every catalogue card
-    g.fillStyle = 'rgba(140,47,57,0.92)'; rr(g, x + 6, y + 6, 68, 19, 9); g.fill();
-    g.strokeStyle = 'rgba(255,214,140,0.85)'; g.lineWidth = 1.3; rr(g, x + 6, y + 6, 68, 19, 9); g.stroke();
-    text(g, c.mode.tag, x + 40, y + 15.8, 11.5, '#ffeec2', 'center');
+    g.fillStyle = 'rgba(140,47,57,0.92)'; rr(g, x + 4, y + 5, 54, 17, 8); g.fill();
+    g.strokeStyle = 'rgba(255,214,140,0.85)'; g.lineWidth = 1.3; rr(g, x + 4, y + 5, 54, 17, 8); g.stroke();
+    text(g, c.mode.tag, x + 31, y + 13.8, 10, '#ffeec2', 'center');
     st.atlasRects.push({ x, y, w: tw, h: th, index: i });
   });
   text(g, `Modes: ${MODES.map(m => m.name).join(' · ')} — click a crossing to sail it`, 640, 686, 14.5, '#cdd8ff', 'center', 'normal');
-  text(g, '18 misprints on every card above — 36 × 18 = 648 proven', 640, 706, 14, GOLD, 'center');
+  text(g, '18 misprints on every card above — 72 × 18 = 1,296 proven', 640, 706, 14, GOLD, 'center');
 }
 
 export function drawCodex(g, st) {
   // THE TELL CODEX — proof screen: every one of the 20 kinds with a real
   // before/after example drawn by the game's own code and its honest
-  // count across all 648 misprints.
+  // count across all 1,296 misprints.
   drawBackground(g);
   text(g, 'THE TELL CODEX', 34, 38, 38, GOLD);
   text(g, '20 KINDS OF MISPRINT', 1246, 34, 24, '#fff8e6', 'right');
@@ -615,7 +615,7 @@ export function drawCodex(g, st) {
     text(g, '›', x + cw / 2, y + 70, 24, GOLD, 'center');
     text(g, phraseFor(t.id, CODEX_LABEL[t.id]), x + cw / 2, y + 121, 13.5, '#ffeec2', 'center', 'normal');
   });
-  text(g, `20 kinds · ${TOTAL_MISPRINTS} misprints · 36 crossings · 6 ferrymen — every count above is generated, not claimed`, 640, 688, 15, GOLD, 'center');
+  text(g, `20 kinds · ${TOTAL_MISPRINTS.toLocaleString('en-US')} misprints · 72 crossings · 6 ferrymen — every count above is generated, not claimed`, 640, 688, 15, GOLD, 'center');
 }
 const CODEX_LABEL = {
   recoloured: 'owl passenger', vanished: 'dock lantern', swapped: 'cargo crate', turned: 'ferry flag',
@@ -670,8 +670,8 @@ export function drawClearModal(g, st) {
       return { x, y: 578, w: 250, h: 50 };
     };
     st.buttons = {
-      next: btn2(372, st.crossing >= 35 ? '↺  SAIL AGAIN' : 'NEXT CROSSING ▶', '#ffd23f'),
-      atlas: btn2(658, '36-CROSSING ATLAS', '#9fe8c0'),
+      next: btn2(372, st.crossing >= 71 ? '↺  SAIL AGAIN' : 'NEXT CROSSING ▶', '#ffd23f'),
+      atlas: btn2(658, '72-CROSSING ATLAS', '#9fe8c0'),
     };
     return;
   }
@@ -720,7 +720,7 @@ export function drawClearModal(g, st) {
     return { x, y: 578, w: 250, h: 50 };
   };
   st.buttons = {
-    next: btn(372, st.crossing >= 35 ? '↺  SAIL AGAIN' : 'NEXT CROSSING ▶', '#ffd23f'),
-    atlas: btn(658, '36-CROSSING ATLAS', '#9fe8c0'),
+    next: btn(372, st.crossing >= 71 ? '↺  SAIL AGAIN' : 'NEXT CROSSING ▶', '#ffd23f'),
+    atlas: btn(658, '72-CROSSING ATLAS', '#9fe8c0'),
   };
 }

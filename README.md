@@ -1,4 +1,4 @@
-# Moonferry Manifest — 36 crossings, 648 misprints, 20 tell kinds, 6 modes, 6 ferrymen
+# Moonferry Manifest — 72 crossings, 1,296 misprints, 20 tell kinds, 6 modes, 6 ferrymen
 
 [![make.fun · best-spot-the-difference-game-20261216-0400](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
 [![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/AkmalJ/moonferry-manifest/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
@@ -8,17 +8,17 @@
 
 Every night the Moonferry crosses six moonlit routes. Its departure
 manifest and arrival manifest should match — but one of the six ferrymen
-rewrites them. Spot the 18 misprints on each of the 36 crossings
-(648 in all), read the twenty tell kinds, watch the evidence dots gather
+rewrites them. Spot the 18 misprints on each of the 72 crossings
+(1,296 in all), read the twenty tell kinds, watch the evidence dots gather
 under the suspects, then accuse the forger.
 
 ## The game
 
-- **36 crossings on 6 routes** — Moonlit Harbour, Ember Marsh, Glacier
+- **72 crossings on 6 routes** — Moonlit Harbour, Ember Marsh, Glacier
   Reach, Verdant Canal, Rosewater Bay and Starfall Strait, each with its
-  own palette, landmark and passenger cast. The 36-crossing atlas proves
-  every crossing on one screen.
-- **648 misprints, 20 tell kinds** — recoloured, vanished, swapped,
+  own palette, landmark, ferry layout and passenger cast. The
+  72-crossing atlas proves every crossing on one screen.
+- **1,296 misprints, 20 tell kinds** — recoloured, vanished, swapped,
   turned, counted, mirrored, moved, inverted, enlarged, shrunk, faded,
   tilted, lifted, doubled, stretched, greyed, patterned, shaped, lit
   and toppled, taught in the manifest log and proven with before/after

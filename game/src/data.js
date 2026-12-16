@@ -1,5 +1,5 @@
 // MOONFERRY MANIFEST — data: routes, ferrymen, tell kinds, seeded crossings.
-// 36 crossings (6 routes x 6), 18 misprints each = 648 proven differences,
+// 72 crossings (6 routes x 12), 18 misprints each = 1296 proven differences,
 // 20 tell kinds (every one a real visible transform, counted in the codex),
 // 6 crossing modes that change the rules, 6 ferrymen to accuse.
 
@@ -56,11 +56,17 @@ export const ROUTES = [
 
 const CROSSING_NAMES = [
   'First Bell', 'Low Water', 'Gull Post', 'Amber Wake', 'Quiet Manifest', 'Last Lantern',
+  'Second Bell', 'Harbour Ink', 'Tide Petition', 'Lantern Audit', 'Salt Ledger', 'Moon Post',
   'Reed Smoke', 'Ember Drift', 'Frog Choir', 'Copper Dusk', 'Marsh Ledger', 'Slow Sparks',
+  'Cinder Wake', 'Reed Petition', 'Ember Audit', 'Frog Ledger', 'Copper Post', 'Marsh Bell',
   'Ice Bell', 'Pale Crossing', 'Aurora Toll', 'Frozen Ink', 'North Manifest', 'Thaw Line',
+  'Glacier Ink', 'Ice Petition', 'Aurora Audit', 'Pale Ledger', 'North Post', 'Thaw Bell',
   'Willow Gate', 'Green Ledger', 'Firefly Toll', 'Canal Hymn', 'Moss Manifest', 'Verdant Bell',
+  'Willow Ink', 'Canal Petition', 'Firefly Audit', 'Moss Ledger', 'Green Post', 'Verdant Wake',
   'Rose Wake', 'Petal Ledger', 'Blush Crossing', 'Velvet Toll', 'Rose Manifest', 'Dawn Petition',
+  'Rose Ink', 'Petal Petition', 'Blush Audit', 'Velvet Ledger', 'Rose Post', 'Dawn Bell',
   'Starfall Bell', 'Comet Ledger', 'Meteor Toll', 'Violet Wake', 'Astral Manifest', 'Final Crossing',
+  'Comet Ink', 'Meteor Petition', 'Star Audit', 'Violet Ledger', 'Astral Post', 'Last Manifest',
 ];
 
 export function rng(seed) {
@@ -72,12 +78,12 @@ export const pick = (r, arr) => arr[Math.floor(r() * arr.length) % arr.length];
 export const CROSSINGS = CROSSING_NAMES.map((name, i) => ({
   index: i,
   name,
-  route: Math.floor(i / 6),
-  leg: (i % 6) + 1,
+  route: Math.floor(i / 12),
+  leg: (i % 12) + 1,
   mode: MODES[i % 6],
   misprints: 18,
   culprit: i % 6,
   seed: 1000 + i * 137,
 }));
 
-export const TOTAL_MISPRINTS = CROSSINGS.reduce((a, c) => a + c.misprints, 0); // 648
+export const TOTAL_MISPRINTS = CROSSINGS.reduce((a, c) => a + c.misprints, 0); // 1296

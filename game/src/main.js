@@ -1,5 +1,5 @@
 // MOONFERRY MANIFEST — game state, input, loupe, scoring, screens.
-// 36 crossings x 18 misprints = 648, 20 tell kinds, 6 modes, 6 ferrymen.
+// 72 crossings x 18 misprints = 1296, 20 tell kinds, 6 modes, 6 ferrymen.
 import { CROSSINGS, FERRYMEN } from './data.js';
 import { PW, PH, buildCrossing, drawPanel } from './scene.js';
 import { W, H, PANEL_L, PANEL_R, TELL_COUNTS, drawBackground, drawTopHud, drawPanelFrame, drawPanelRibbon, drawMarkers, drawFooter, drawPops, drawTitle, drawAtlas, drawCodex, drawClearModal, drawMagnifierIcon } from './hud.js';
@@ -21,7 +21,7 @@ const st = {
 };
 
 function loadCrossing(i, keepScore = false) {
-  st.crossing = Math.max(0, Math.min(35, i));
+  st.crossing = Math.max(0, Math.min(71, i));
   st.scene = buildCrossing(CROSSINGS[st.crossing]);
   st.scene.seed = CROSSINGS[st.crossing].seed;
   st.diffs = st.scene.diffs;
@@ -111,7 +111,7 @@ function onClick(x, y) {
   if (st.screen === 'clear') {
     const hit = st.accuseRects.find(r => inRect(x, y, r));
     if (hit) { accuse(hit.index); return; }
-    if (inRect(x, y, st.buttons.next)) loadCrossing(st.crossing >= 35 ? 0 : st.crossing + 1, true);
+    if (inRect(x, y, st.buttons.next)) loadCrossing(st.crossing >= 71 ? 0 : st.crossing + 1, true);
     else if (inRect(x, y, st.buttons.atlas)) st.screen = 'atlas';
     return;
   }
@@ -142,7 +142,7 @@ window.addEventListener('keydown', e => {
   else if (k === 'c' && st.screen !== 'play') st.screen = 'codex';
   else if (k === 'enter') {
     if (st.screen === 'title') loadCrossing(st.crossing);
-    else if (st.screen === 'clear') loadCrossing(st.crossing >= 35 ? 0 : st.crossing + 1, true);
+    else if (st.screen === 'clear') loadCrossing(st.crossing >= 71 ? 0 : st.crossing + 1, true);
   }
   else if (k.startsWith('arrow')) {
     const step = 26;
@@ -310,7 +310,7 @@ function stageShot(name) {
     shown.forEach(d => st.found.add(d.id));
     pop(PANEL_R.x + shown[shown.length - 1].x, 64 + shown[shown.length - 1].y - 48, '+275', '#ffe95e', 28);
   } else if (name === 'play2') {
-    loadCrossing(7); st.score = 980; st.streak = 3; st.timeLeft = 191; st.hints = 2;
+    loadCrossing(13); st.score = 980; st.streak = 3; st.timeLeft = 191; st.hints = 2;
     const shown = spacedDiffs(6);
     shown.forEach(d => st.found.add(d.id));
     st.loupe = true;
@@ -337,7 +337,7 @@ function stageShot(name) {
     st.screen = 'title';
   } else if (name.startsWith('cand')) {
     // candidate audit shots: any crossing index, staged mid-play
-    const idx = Math.min(35, Math.max(0, parseInt(name.slice(4), 10) || 0));
+    const idx = Math.min(71, Math.max(0, parseInt(name.slice(4), 10) || 0));
     loadCrossing(idx); st.score = 1100 + idx * 17; st.streak = 4;
     st.timeLeft = Math.min(st.timeLeft, 175);
     const shown = spacedDiffs(7);
