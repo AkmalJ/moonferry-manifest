@@ -2,7 +2,7 @@
 // 36 crossings x 18 misprints = 648, 16 tell kinds, 6 modes, 6 ferrymen.
 import { CROSSINGS, FERRYMEN } from './data.js';
 import { PW, PH, buildCrossing, drawPanel } from './scene.js';
-import { W, H, PANEL_L, PANEL_R, TELL_COUNTS, drawBackground, drawTopHud, drawPanelFrame, drawPanelRibbon, drawMarkers, drawFooter, drawPops, drawTitle, drawAtlas, drawCodex, drawClearModal } from './hud.js';
+import { W, H, PANEL_L, PANEL_R, TELL_COUNTS, drawBackground, drawTopHud, drawPanelFrame, drawPanelRibbon, drawMarkers, drawFooter, drawPops, drawTitle, drawAtlas, drawCodex, drawClearModal, drawMagnifierIcon } from './hud.js';
 import { FerryAudio } from './audio.js';
 
 const canvas = document.getElementById('game');
@@ -159,39 +159,69 @@ function drawLoupe() {
   if (!st.loupe || st.screen !== 'play') return;
   const p = panelAt(st.mouse.x, st.mouse.y);
   if (!p) return;
-  const R = 86, zoom = 2.2;
+  const R = 92, zoom = 2.2, mx = st.mouse.x, my = st.mouse.y;
+  // handle first (under the ring): tapered wood grip with gold collar + end cap
+  g.save(); g.translate(mx, my); g.rotate(Math.PI / 4);
+  g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 12; g.shadowOffsetY = 5;
+  const wood = g.createLinearGradient(0, -11, 0, 11);
+  wood.addColorStop(0, '#c98d54'); wood.addColorStop(0.5, '#8a5a34'); wood.addColorStop(1, '#5e3a1e');
+  g.fillStyle = wood; g.strokeStyle = '#141a38'; g.lineWidth = 3;
+  g.beginPath(); g.roundRect(R - 14, -11, 78, 22, 11); g.fill(); g.stroke();
+  g.shadowBlur = 0; g.shadowOffsetY = 0;
+  g.fillStyle = '#ffb84d'; g.beginPath(); g.roundRect(R - 16, -13, 18, 26, 6); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(20,26,56,0.55)'; g.lineWidth = 2;
+  for (const gx of [R + 22, R + 36, R + 50]) { g.beginPath(); g.moveTo(gx, -9); g.lineTo(gx, 9); g.stroke(); }
+  g.beginPath(); g.arc(R + 64, 0, 11, 0, 7); g.fillStyle = '#ffb84d'; g.fill();
+  g.strokeStyle = '#141a38'; g.lineWidth = 2.6; g.stroke();
+  g.restore();
+  // magnified content, brightened so it reads as glass, not a dark hole
   g.save();
   g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 18;
-  g.beginPath(); g.arc(st.mouse.x, st.mouse.y, R, 0, 7); g.fillStyle = '#101736'; g.fill();
+  g.beginPath(); g.arc(mx, my, R, 0, 7); g.fillStyle = '#101736'; g.fill();
   g.restore();
   g.save();
-  g.beginPath(); g.arc(st.mouse.x, st.mouse.y, R - 5, 0, 7); g.clip();
-  g.translate(st.mouse.x, st.mouse.y);
-  g.scale(zoom, zoom);
-  g.translate(-p.lx, -p.ly);
+  g.beginPath(); g.arc(mx, my, R - 6, 0, 7); g.clip();
+  g.translate(mx, my); g.scale(zoom, zoom); g.translate(-p.lx, -p.ly);
   drawPanel(g, st.scene, p.side, st.t);
   g.restore();
-  // markers inside loupe, scaled
   g.save();
-  g.beginPath(); g.arc(st.mouse.x, st.mouse.y, R - 5, 0, 7); g.clip();
+  g.beginPath(); g.arc(mx, my, R - 6, 0, 7); g.clip();
+  g.fillStyle = 'rgba(255,242,200,0.10)'; g.fillRect(mx - R, my - R, R * 2, R * 2);
   for (const d of st.diffs) {
     if (!st.found.has(d.id)) continue;
-    const x = st.mouse.x + (d.x - p.lx) * zoom, y = st.mouse.y + (d.y - p.ly) * zoom;
+    const x = mx + (d.x - p.lx) * zoom, y = my + (d.y - p.ly) * zoom;
+    g.strokeStyle = '#fff'; g.lineWidth = 8;
+    g.beginPath(); g.arc(x, y, 27 * zoom * 0.62, 0, 7); g.stroke();
     g.strokeStyle = '#f2134d'; g.lineWidth = 5;
-    g.beginPath(); g.arc(x, y, 30 * zoom * 0.62, 0, 7); g.stroke();
+    g.beginPath(); g.arc(x, y, 27 * zoom * 0.62, 0, 7); g.stroke();
   }
+  // glass shine
+  const shine = g.createLinearGradient(mx - R, my - R, mx + R * 0.4, my + R * 0.4);
+  shine.addColorStop(0, 'rgba(255,255,255,0.34)'); shine.addColorStop(0.45, 'rgba(255,255,255,0.05)'); shine.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = shine; g.fillRect(mx - R, my - R, R * 2, R * 2);
+  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 5; g.lineCap = 'round';
+  g.beginPath(); g.arc(mx, my, R - 20, Math.PI * 1.08, Math.PI * 1.42); g.stroke();
   g.restore();
-  g.strokeStyle = '#c9973f'; g.lineWidth = 9;
-  g.beginPath(); g.arc(st.mouse.x, st.mouse.y, R, 0, 7); g.stroke();
-  g.strokeStyle = '#141a38'; g.lineWidth = 3;
-  g.beginPath(); g.arc(st.mouse.x, st.mouse.y, R + 5, 0, 7); g.stroke();
-  g.strokeStyle = '#8a5a34'; g.lineWidth = 15; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(st.mouse.x + R * 0.72, st.mouse.y + R * 0.72); g.lineTo(st.mouse.x + R * 1.18, st.mouse.y + R * 1.18); g.stroke();
-  g.fillStyle = 'rgba(20,26,56,0.94)';
-  g.beginPath(); g.roundRect(st.mouse.x - 56, st.mouse.y - R - 34, 112, 24, 9); g.fill();
-  g.strokeStyle = '#ffb84d'; g.lineWidth = 1.8; g.stroke();
-  g.fillStyle = '#ffe95e'; g.font = 'bold 14px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('2.2× LOUPE', st.mouse.x, st.mouse.y - R - 21);
+  // bold ring: ink outline, gold band, white inner rim — unmistakable at a glance
+  g.strokeStyle = '#141a38'; g.lineWidth = 15;
+  g.beginPath(); g.arc(mx, my, R, 0, 7); g.stroke();
+  const gold = g.createLinearGradient(mx - R, my - R, mx + R, my + R);
+  gold.addColorStop(0, '#ffe9a8'); gold.addColorStop(0.5, '#ffb84d'); gold.addColorStop(1, '#c97e2c');
+  g.strokeStyle = gold; g.lineWidth = 9;
+  g.beginPath(); g.arc(mx, my, R, 0, 7); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 2.6;
+  g.beginPath(); g.arc(mx, my, R - 6, 0, 7); g.stroke();
+  // label pill attached to the ring, clamped on-canvas, flips below near the top
+  const labelW = 152, labelH = 30;
+  const lx = Math.max(8, Math.min(W - labelW - 8, mx - labelW / 2));
+  const above = my - R - labelH - 12 > 62;
+  const ly = above ? my - R - labelH - 12 : my + R + 14;
+  g.fillStyle = 'rgba(20,26,56,0.96)';
+  g.beginPath(); g.roundRect(lx, ly, labelW, labelH, 12); g.fill();
+  g.strokeStyle = '#ffb84d'; g.lineWidth = 2.2; g.stroke();
+  drawMagnifierIcon(g, lx + 24, ly + 13, 8.5);
+  g.fillStyle = '#ffe95e'; g.font = 'bold 15.5px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('2.2× LOUPE', lx + labelW / 2 + 12, ly + labelH / 2 + 1);
 }
 
 function drawPlay() {
@@ -235,7 +265,8 @@ function drawPlay() {
   drawFooter(g, st);
   drawLoupe();
   drawPops(g, st);
-  // keyboard reticle
+  // keyboard reticle (hidden while the loupe is up — it would cover the glass)
+  if (st.loupe) return;
   g.strokeStyle = 'rgba(255,233,94,0.85)'; g.lineWidth = 2;
   g.beginPath(); g.arc(st.mouse.x, st.mouse.y, 13, 0, 7); g.stroke();
   g.beginPath(); g.moveTo(st.mouse.x - 19, st.mouse.y); g.lineTo(st.mouse.x - 7, st.mouse.y);
