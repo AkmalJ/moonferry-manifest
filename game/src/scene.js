@@ -240,11 +240,11 @@ export function buildCrossing(crossing) {
 }
 
 // ---------- painting helpers ----------
-const OUT = 'rgba(10,14,38,0.85)';
+const OUT = 'rgba(7,10,32,0.96)';
 function rr(g, x, y, w, h, rad) { g.beginPath(); g.roundRect(x, y, w, h, rad); }
-function circ(g, x, y, rad, fill, stroke = true) { g.beginPath(); g.arc(x, y, rad, 0, 7); g.fillStyle = fill; g.fill(); if (stroke) { g.strokeStyle = OUT; g.lineWidth = 2; g.stroke(); } }
-function gloss(g, x, y, w, h) { g.save(); g.globalAlpha = 0.28; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, y, w, h, -0.5, 0, 7); g.fill(); g.restore(); }
-function shadow(g, x, y, w) { g.save(); g.globalAlpha = 0.25; g.fillStyle = '#060a24'; g.beginPath(); g.ellipse(x, y, w, w * 0.22, 0, 0, 7); g.fill(); g.restore(); }
+function circ(g, x, y, rad, fill, stroke = true) { g.beginPath(); g.arc(x, y, rad, 0, 7); g.fillStyle = fill; g.fill(); if (stroke) { g.strokeStyle = OUT; g.lineWidth = 2.4; g.stroke(); } }
+function gloss(g, x, y, w, h) { g.save(); g.globalAlpha = 0.18; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, y, w, h, -0.5, 0, 7); g.fill(); g.restore(); }
+function shadow(g, x, y, w) { g.save(); g.globalAlpha = 0.20; g.fillStyle = '#060a24'; g.beginPath(); g.ellipse(x, y, w, w * 0.20, 0, 0, 7); g.fill(); g.restore(); }
 
 export function drawBackdrop(g, route, seed, t) {
   const sky = g.createLinearGradient(0, 0, 0, 340);
@@ -255,10 +255,10 @@ export function drawBackdrop(g, route, seed, t) {
   // cool, seeded so both manifests share the exact same painting.
   const dab = rng(seed * 7 + 1);
   g.save(); g.lineCap = 'round';
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 42; i++) {
     const x = dab() * PW, y = dab() * 320, len = 26 + dab() * 74;
     g.strokeStyle = [route.accent, '#ffe9b8', '#7fa8e0', route.sky[2]][i % 4];
-    g.globalAlpha = 0.05 + dab() * 0.07; g.lineWidth = 5 + dab() * 11;
+    g.globalAlpha = 0.025 + dab() * 0.04; g.lineWidth = 3 + dab() * 6;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y + (dab() - 0.5) * 9); g.stroke();
   }
   g.restore(); g.globalAlpha = 1;
@@ -266,7 +266,7 @@ export function drawBackdrop(g, route, seed, t) {
   g.globalAlpha = 1;
   // aurora ribbons in the route accent — a named depth layer per route
   for (let band = 0; band < 3; band++) {
-    g.save(); g.globalAlpha = 0.13 - band * 0.03; g.fillStyle = route.accent;
+    g.save(); g.globalAlpha = 0.085 - band * 0.02; g.fillStyle = route.accent;
     g.beginPath(); g.moveTo(-20, 118 + band * 34);
     for (let x = -20; x <= PW + 20; x += 40) g.lineTo(x, 96 + band * 34 + Math.sin(x * 0.012 + seed + band * 1.7) * 26);
     for (let x = PW + 20; x >= -20; x -= 40) g.lineTo(x, 140 + band * 34 + Math.sin(x * 0.012 + seed + band * 1.7) * 26);
@@ -342,6 +342,12 @@ export function drawBackdrop(g, route, seed, t) {
     for (let wy = 0; wy < 2; wy++) for (let wx = 0; wx < 3; wx++)
       if (r() > 0.35) g.fillRect(x + 5 + wx * (w / 3), 340 - h + 6 + wy * 11, 5, 6);
   }
+  // v16: lit-window reflection columns under the shoreline village and
+  // a snow-lit crest on the far ridge — far bank gains its own depth.
+  g.strokeStyle = 'rgba(234,247,255,0.42)'; g.lineWidth = 3.2; g.lineCap = 'round';
+  g.beginPath();
+  for (let x = 0; x <= PW; x += 34) { const y = 250 + Math.sin(x * 0.016 + seed * 2.3) * 30 + Math.sin(x * 0.05 + seed) * 8; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
   // sparkle crosses in the sky field
   g.strokeStyle = 'rgba(255,248,214,0.8)'; g.lineWidth = 1.8; g.lineCap = 'round';
   for (let i = 0; i < 16; i++) {
@@ -351,14 +357,23 @@ export function drawBackdrop(g, route, seed, t) {
   const wat = g.createLinearGradient(0, 340, 0, PH);
   wat.addColorStop(0, route.water[0]); wat.addColorStop(1, route.water[1]);
   g.fillStyle = wat; g.fillRect(0, 340, PW, PH - 340);
+  // v16 lit-window reflection columns under the shoreline village
+  g.save(); g.lineCap = 'round';
+  const vr = rng(seed * 23 + 6);
+  for (let i = 0; i < 22; i++) {
+    const x = 16 + vr() * (PW - 32), len = 16 + vr() * 34;
+    g.strokeStyle = `rgba(255,217,138,${0.16 + vr() * 0.16})`; g.lineWidth = 2.6;
+    g.beginPath(); g.moveTo(x, 344); g.lineTo(x + (vr() - 0.5) * 6, 344 + len); g.stroke();
+  }
+  g.restore();
   // v15 depth: shoreline mist + window-light reflections pull the far
   // bank behind the ferry instead of leaving it on the same flat plane.
-  for (let band = 0; band < 3; band++) {
-    const my = 318 + band * 13, mist = g.createLinearGradient(0, my - 12, 0, my + 12);
+  for (let band = 0; band < 2; band++) {
+    const my = 322 + band * 13, mist = g.createLinearGradient(0, my - 8, 0, my + 8);
     mist.addColorStop(0, 'rgba(220,232,255,0)');
-    mist.addColorStop(0.5, `rgba(220,232,255,${0.16 - band * 0.035})`);
+    mist.addColorStop(0.5, `rgba(220,232,255,${0.075 - band * 0.025})`);
     mist.addColorStop(1, 'rgba(220,232,255,0)');
-    g.fillStyle = mist; g.fillRect(0, my - 12, PW, 24);
+    g.fillStyle = mist; g.fillRect(0, my - 8, PW, 16);
   }
   const refl = rng(seed * 19 + 2);
   g.save(); g.lineCap = 'round';
@@ -372,10 +387,10 @@ export function drawBackdrop(g, route, seed, t) {
   // painted water: horizontal brush dabs + moon-glitter column
   const wd = rng(seed * 13 + 4);
   g.save(); g.lineCap = 'round';
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 38; i++) {
     const x = wd() * PW, y = 346 + wd() * (PH - 352), len = 20 + wd() * 60;
-    g.strokeStyle = i % 3 ? 'rgba(190,230,255,0.10)' : route.accent;
-    g.globalAlpha = i % 3 ? 1 : 0.10; g.lineWidth = 3 + wd() * 6;
+    g.strokeStyle = i % 3 ? 'rgba(190,230,255,0.055)' : route.accent;
+    g.globalAlpha = i % 3 ? 1 : 0.055; g.lineWidth = 2 + wd() * 3.5;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y + (wd() - 0.5) * 4); g.stroke();
   }
   g.restore();
@@ -507,7 +522,7 @@ export function drawBackdrop(g, route, seed, t) {
   }
   // painted vignette: plate edges fall off, centre stays lit
   const vg = g.createRadialGradient(PW / 2, PH / 2, PH * 0.42, PW / 2, PH / 2, PW * 0.72);
-  vg.addColorStop(0, 'rgba(4,6,26,0)'); vg.addColorStop(1, 'rgba(4,6,26,0.34)');
+  vg.addColorStop(0, 'rgba(4,6,26,0)'); vg.addColorStop(1, 'rgba(4,6,26,0.18)');
   g.fillStyle = vg; g.fillRect(0, 0, PW, PH);
 }
 
@@ -541,6 +556,19 @@ function drawFerryHull(g, route) {
   const spill = g.createRadialGradient(300, 330, 30, 300, 392, 270);
   spill.addColorStop(0, 'rgba(255,214,110,0.20)'); spill.addColorStop(1, 'rgba(255,214,110,0)');
   g.fillStyle = spill; g.fillRect(30, 318, 540, 132); g.restore();
+  // v16 hull brushwork: short directional strokes + rivet rows so the
+  // hull reads painted timber/metal, not a gradient slab.
+  g.save(); g.beginPath(); g.moveTo(58, 330); g.lineTo(542, 330); g.lineTo(500, 396); g.quadraticCurveTo(300, 414, 100, 396); g.closePath(); g.clip();
+  g.lineCap = 'round';
+  for (let i = 0; i < 34; i++) {
+    const hx = 70 + (i * 61) % 460, hy2 = 340 + (i * 29) % 58, hl = 14 + (i * 17) % 30;
+    g.strokeStyle = i % 2 ? 'rgba(255,238,196,0.07)' : 'rgba(4,6,26,0.11)';
+    g.lineWidth = 1.8 + (i % 3) * 0.7;
+    g.beginPath(); g.moveTo(hx, hy2); g.quadraticCurveTo(hx + hl / 2, hy2 + ((i % 5) - 2), hx + hl, hy2); g.stroke();
+  }
+  g.fillStyle = 'rgba(255,233,168,0.75)';
+  for (let x = 84; x <= 520; x += 24) { g.beginPath(); g.arc(x, 346, 2.1, 0, 7); g.fill(); g.beginPath(); g.arc(x, 388, 2.1, 0, 7); g.fill(); }
+  g.restore();
   g.fillStyle = route.trim; g.fillRect(58, 330, 484, 9);
   g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(58, 330, 484, 3);
   g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2;
@@ -562,10 +590,10 @@ function drawFerryHull(g, route) {
   g.save(); rr(g, 150, 218, 300, 112, 10); g.clip();
   // horizontal brush sweeps + plank seams: painted timber, not a slab
   g.lineCap = 'round';
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 24; i++) {
     const y = 224 + (i * 37) % 102, x = 154 + (i * 53) % 210, len = 34 + (i * 29) % 64;
-    g.strokeStyle = i % 2 ? 'rgba(255,246,214,0.13)' : 'rgba(6,10,38,0.16)';
-    g.lineWidth = 3 + (i % 4);
+    g.strokeStyle = i % 2 ? 'rgba(255,246,214,0.075)' : 'rgba(6,10,38,0.10)';
+    g.lineWidth = 2 + (i % 4) * 0.7;
     g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + len / 2, y + ((i % 5) - 2) * 2, x + len, y); g.stroke();
   }
   g.strokeStyle = 'rgba(10,14,38,0.34)'; g.lineWidth = 2.2;
@@ -585,6 +613,23 @@ function drawFerryHull(g, route) {
     g.fill(); g.strokeStyle = OUT; g.lineWidth = 2.6; g.stroke();
     g.fillStyle = 'rgba(90,50,20,0.82)';
     g.beginPath(); g.arc(x + 21, 296, 9.5, 0, 7); g.fill(); rr(g, x + 9, 303, 24, 15, 6); g.fill();
+    // v16: each cabin window holds a different passenger silhouette
+    // (ears / frog eyes / hat / bun / beard) — a lived-in ferry interior,
+    // identical on both manifests so it never reads as a difference.
+    if (i === 0 || i === 2) {
+      for (const d of [-1, 1]) { g.beginPath(); g.moveTo(x + 21 + d * 8, 290); g.lineTo(x + 21 + d * 6.6, 278); g.lineTo(x + 21 + d * 2, 288); g.closePath(); g.fill(); }
+    } else if (i === 1) {
+      for (const d of [-1, 1]) { g.beginPath(); g.arc(x + 21 + d * 6.4, 286, 3.8, 0, 7); g.fill(); }
+    } else if (i === 3) {
+      g.beginPath(); g.arc(x + 21, 289, 10.5, Math.PI, 0); g.fill(); g.fillRect(x + 9, 287.6, 24, 3.6);
+    } else {
+      g.beginPath(); g.arc(x + 33, 288, 4.6, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(x + 21, 304, 8.6, 6.4, 0, 0, Math.PI); g.fill();
+    }
+    // warm light pool spilling from the window onto the deck boards
+    const pool = g.createRadialGradient(x + 21, 326, 3, x + 21, 326, 34);
+    pool.addColorStop(0, 'rgba(255,214,110,0.30)'); pool.addColorStop(1, 'rgba(255,214,110,0)');
+    g.fillStyle = pool; g.beginPath(); g.ellipse(x + 21, 327, 34, 8, 0, 0, 7); g.fill();
     gloss(g, x + 13, 272, 9, 6);
     // curtains + window cross frame
     g.fillStyle = 'rgba(140,47,57,0.9)';
@@ -900,8 +945,8 @@ const DRAW = {
     // lit from the moon side like the rest of the plate.
     g.save(); g.beginPath(); g.arc(x, hy, 14.6 * s, 0, 7); g.clip();
     const hs = g.createRadialGradient(x - 7 * s, hy - 7 * s, 3 * s, x, hy, 17 * s);
-    hs.addColorStop(0, 'rgba(255,246,214,0.30)'); hs.addColorStop(0.55, 'rgba(255,255,255,0)');
-    hs.addColorStop(1, 'rgba(8,10,40,0.34)');
+    hs.addColorStop(0, 'rgba(255,246,214,0.18)'); hs.addColorStop(0.55, 'rgba(255,255,255,0)');
+    hs.addColorStop(1, 'rgba(8,10,40,0.24)');
     g.fillStyle = hs; g.fillRect(x - 16 * s, hy - 16 * s, 32 * s, 32 * s); g.restore();
     g.strokeStyle = 'rgba(8,10,40,0.30)'; g.lineWidth = 2 * s; g.lineCap = 'round';
     for (const fx of [-9, 0, 9]) {
@@ -912,6 +957,44 @@ const DRAW = {
     g.beginPath(); g.moveTo(x - 12.6 * s, base - 46 * s);
     g.quadraticCurveTo(x - 14.6 * s, base - 24 * s, x - 13.4 * s, base - 4 * s); g.stroke();
     gloss(g, x - 7 * s, base - 40 * s, 5 * s, 12 * s);
+    // v16 cast volume: fur/feather texture strokes on head + coat,
+    // paws/hands at the arm ends, and a warm cheek-side light so each
+    // passenger is a solid character, not a flat sticker.
+    g.save(); g.lineCap = 'round';
+    g.beginPath(); g.arc(x, hy, 14.6 * s, 0, 7); g.clip();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + it.variant * 0.7;
+      const fx2 = x + Math.cos(a) * 11.6 * s, fy2 = hy + Math.sin(a) * 11.6 * s;
+      g.strokeStyle = i % 2 ? 'rgba(255,246,214,0.18)' : 'rgba(8,10,40,0.20)';
+      g.lineWidth = 1.35 * s;
+      g.beginPath(); g.moveTo(fx2, fy2);
+      g.lineTo(fx2 + Math.cos(a + 0.5) * 4.6 * s, fy2 + Math.sin(a + 0.5) * 4.6 * s); g.stroke();
+    }
+    g.restore();
+    g.save(); g.beginPath();
+    g.moveTo(x - 18.5 * s, base); g.quadraticCurveTo(x - 17 * s, base - 44 * s, x - 9 * s, base - 52 * s);
+    g.lineTo(x + 9 * s, base - 52 * s); g.quadraticCurveTo(x + 17 * s, base - 44 * s, x + 18.5 * s, base); g.closePath(); g.clip();
+    g.lineCap = 'round';
+    for (let i = 0; i < 9; i++) {
+      const cx2 = x + (((i * 37 + it.variant * 13) % 30) - 15) * s;
+      const cy2 = base - (6 + ((i * 23) % 42)) * s;
+      g.strokeStyle = i % 2 ? 'rgba(255,246,214,0.12)' : 'rgba(8,10,40,0.14)';
+      g.lineWidth = 1.5 * s;
+      g.beginPath(); g.moveTo(cx2, cy2); g.quadraticCurveTo(cx2 + 3 * s, cy2 + 4 * s, cx2 + 1 * s, cy2 + 8 * s); g.stroke();
+    }
+    g.restore();
+    // paws / hands where the arms end
+    circ(g, x - 13 * s, base - 13 * s, 4.4 * s, it.c2);
+    circ(g, x + 14 * s, base - 17 * s, 4.4 * s, it.c2);
+    g.strokeStyle = 'rgba(8,10,40,0.45)'; g.lineWidth = 1.3 * s; g.lineCap = 'round';
+    for (const d of [-1, 1]) {
+      g.beginPath(); g.moveTo(x + (d < 0 ? -14.6 : 12.4) * s, base - (d < 0 ? 11 : 15) * s);
+      g.lineTo(x + (d < 0 ? -14.6 : 12.4) * s, base - (d < 0 ? 15.4 : 19.4) * s); g.stroke();
+    }
+    // cheek-side warm light (moon side), soft and low
+    const cheek = g.createRadialGradient(x - 10 * s, hy + 4 * s, 1, x - 10 * s, hy + 4 * s, 11 * s);
+    cheek.addColorStop(0, 'rgba(255,214,150,0.18)'); cheek.addColorStop(1, 'rgba(255,214,150,0)');
+    g.fillStyle = cheek; g.beginPath(); g.arc(x - 10 * s, hy + 4 * s, 11 * s, 0, 7); g.fill();
   },
   cat(g, it) {
     const x = it.x, y = it.y;
@@ -1209,7 +1292,7 @@ export function drawPanel(g, scene, side, t) {
   const texKey = scene.seed || 1;
   if (TEX_CACHE.has(texKey)) {
     g.drawImage(TEX_CACHE.get(texKey), 0, 0);
-    g.strokeStyle = 'rgba(255,238,194,0.5)'; g.lineWidth = 2; g.strokeRect(5, 5, PW - 10, PH - 10);
+    g.strokeStyle = 'rgba(255,238,194,0.74)'; g.lineWidth = 2.6; g.strokeRect(5, 5, PW - 10, PH - 10);
     return;
   }
   const realG = g;
@@ -1221,44 +1304,44 @@ export function drawPanel(g, scene, side, t) {
   // directional brushwork: strokes follow the form — long horizontal
   // sweeps in sky/water, short dabs on the ferry band — with warm impasto
   // flecks on lit edges, so the plate reads painted, not filtered.
-  for (let i = 0; i < 560; i++) {
+  for (let i = 0; i < 220; i++) {
     const x = pr() * PW, y = pr() * PH;
     const band = y > 200 && y < 420;
     const len = band ? 7 + pr() * 18 : 22 + pr() * 54;
     const warm = pr() > 0.52;
-    g.strokeStyle = warm ? `rgba(255,238,196,${0.07 + pr() * 0.08})` : `rgba(6,10,38,${0.08 + pr() * 0.09})`;
-    g.lineWidth = 2.6 + pr() * 5.4; g.lineCap = 'round';
+    g.strokeStyle = warm ? `rgba(255,238,196,${0.028 + pr() * 0.035})` : `rgba(6,10,38,${0.035 + pr() * 0.04})`;
+    g.lineWidth = 1.6 + pr() * 3.2; g.lineCap = 'round';
     g.beginPath(); g.moveTo(x, y);
     g.quadraticCurveTo(x + len / 2, y + (pr() - 0.5) * (band ? 9 : 4), x + len, y + (pr() - 0.5) * 6);
     g.stroke();
   }
-  for (let i = 0; i < 130; i++) { // impasto flecks, denser near light band
+  for (let i = 0; i < 52; i++) { // impasto flecks, denser near light band
     const x = pr() * PW, y = 120 + pr() * 330;
-    g.fillStyle = `rgba(255,246,214,${0.10 + pr() * 0.14})`;
-    g.beginPath(); g.ellipse(x, y, 2.6 + pr() * 4.4, 1.2 + pr() * 1.8, (pr() - 0.5) * 0.7, 0, 7); g.fill();
+    g.fillStyle = `rgba(255,246,214,${0.045 + pr() * 0.06})`;
+    g.beginPath(); g.ellipse(x, y, 1.8 + pr() * 3, 0.9 + pr() * 1.2, (pr() - 0.5) * 0.7, 0, 7); g.fill();
   }
-  for (let i = 0; i < 520; i++) {
-    g.fillStyle = pr() > 0.5 ? 'rgba(255,248,230,0.10)' : 'rgba(6,10,34,0.12)';
-    g.fillRect(pr() * PW, pr() * PH, 1.7, 1.7);
+  for (let i = 0; i < 180; i++) {
+    g.fillStyle = pr() > 0.5 ? 'rgba(255,248,230,0.045)' : 'rgba(6,10,34,0.055)';
+    g.fillRect(pr() * PW, pr() * PH, 1.3, 1.3);
   }
   // warm key-light glaze from the moon side, cool falloff opposite:
   // one consistent light across the whole plate (form, not flat fill).
   const key = g.createRadialGradient(90, 70, 60, 90, 70, 720);
-  key.addColorStop(0, 'rgba(255,232,170,0.13)'); key.addColorStop(0.55, 'rgba(255,232,170,0)');
-  key.addColorStop(1, 'rgba(8,12,54,0.16)');
+  key.addColorStop(0, 'rgba(255,232,170,0.07)'); key.addColorStop(0.55, 'rgba(255,232,170,0)');
+  key.addColorStop(1, 'rgba(8,12,54,0.09)');
   g.fillStyle = key; g.fillRect(0, 0, PW, PH);
   const vig = g.createRadialGradient(300, 250, 210, 300, 260, 470);
-  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(4,6,26,0.34)');
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(4,6,26,0.18)');
   g.fillStyle = vig; g.fillRect(0, 0, PW, PH);
   const shaft = g.createLinearGradient(0, 0, PW, PH);
-  shaft.addColorStop(0, 'rgba(255,236,180,0.10)'); shaft.addColorStop(0.5, 'rgba(255,255,255,0)'); shaft.addColorStop(1, 'rgba(10,10,50,0.14)');
+  shaft.addColorStop(0, 'rgba(255,236,180,0.05)'); shaft.addColorStop(0.5, 'rgba(255,255,255,0)'); shaft.addColorStop(1, 'rgba(10,10,50,0.07)');
   g.fillStyle = shaft; g.fillRect(0, 0, PW, PH);
   g.restore();
   if (TEX_CACHE.size > 8) TEX_CACHE.clear();
   TEX_CACHE.set(texKey, texCanvas);
   realG.drawImage(texCanvas, 0, 0);
   // paper manifest frame inner line
-  realG.strokeStyle = 'rgba(255,238,194,0.5)'; realG.lineWidth = 2; realG.strokeRect(5, 5, PW - 10, PH - 10);
+  realG.strokeStyle = 'rgba(255,238,194,0.74)'; realG.lineWidth = 2.6; realG.strokeRect(5, 5, PW - 10, PH - 10);
 }
 const TEX_CACHE = new Map();
 const BG_CACHE = new Map();

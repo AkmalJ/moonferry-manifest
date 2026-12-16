@@ -17,7 +17,7 @@ const INK = '#141a38', PAPER = '#fdf3d8', GOLD = '#ffb84d';
 function rr(g, x, y, w, h, rad) { g.beginPath(); g.roundRect(x, y, w, h, rad); }
 function plaque(g, x, y, w, h, fill = '#1b2450') {
   g.save();
-  g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 10; g.shadowOffsetY = 4;
+  g.shadowColor = 'rgba(0,0,0,0.38)'; g.shadowBlur = 4; g.shadowOffsetY = 2;
   g.fillStyle = fill; rr(g, x, y, w, h, 14); g.fill();
   g.restore();
   g.strokeStyle = GOLD; g.lineWidth = 2.4; rr(g, x, y, w, h, 14); g.stroke();
@@ -127,7 +127,7 @@ export function drawTopHud(g, st) {
   // giant counter pill: the one dominant number
   const left = st.diffs.length - st.found.size;
   g.save();
-  g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 10; g.shadowOffsetY = 3;
+  g.shadowColor = 'rgba(0,0,0,0.42)'; g.shadowBlur = 4; g.shadowOffsetY = 2;
   const mg = g.createLinearGradient(0, 12, 0, 54);
   mg.addColorStop(0, '#fff3c4'); mg.addColorStop(1, '#e8963c');
   g.fillStyle = mg; rr(g, 460, 12, 164, 42, 21); g.fill();
@@ -170,7 +170,7 @@ export function drawTopHud(g, st) {
 
 export function drawPanelFrame(g, px) {
   g.save();
-  g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 16; g.shadowOffsetY = 6;
+  g.shadowColor = 'rgba(0,0,0,0.48)'; g.shadowBlur = 6; g.shadowOffsetY = 3;
   g.fillStyle = '#2a1f3d'; rr(g, px - 6, 58, PW + 12, PH + 12, 16); g.fill();
   g.restore();
   g.strokeStyle = GOLD; g.lineWidth = 3; rr(g, px - 6, 58, PW + 12, PH + 12, 16); g.stroke();
@@ -187,7 +187,7 @@ export function drawMarkers(g, st, px) {
     if (!st.found.has(d.id)) return;
     const x = px + d.x, y = 64 + d.y;
     g.save();
-    g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 6;
+    g.shadowColor = 'rgba(0,0,0,0.42)'; g.shadowBlur = 3;
     g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.arc(x, y, 27, 0, 7); g.stroke();
     g.strokeStyle = '#f2134d'; g.lineWidth = 4.2; g.beginPath(); g.arc(x, y, 27, 0, 7); g.stroke();
     g.restore();
@@ -546,10 +546,10 @@ export function drawAtlas(g, st) {
     g.globalAlpha = 1;
     // painted card: seeded brush sweeps so thumbnails read as paintings
     g.lineCap = 'round';
-    for (let b = 0; b < 14; b++) {
+    for (let b = 0; b < 7; b++) {
       const bx = x + rnd() * tw, by = y + rnd() * th, bl = 10 + rnd() * 26;
-      g.strokeStyle = rnd() > 0.5 ? 'rgba(255,238,196,0.10)' : 'rgba(6,10,38,0.13)';
-      g.lineWidth = 2 + rnd() * 3;
+      g.strokeStyle = rnd() > 0.5 ? 'rgba(255,238,196,0.05)' : 'rgba(6,10,38,0.07)';
+      g.lineWidth = 1.4 + rnd() * 1.8;
       g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + bl, by + (rnd() - 0.5) * 5); g.stroke();
     }
     // composition variety: hills, moon bank and ferry scale/heading
@@ -633,6 +633,18 @@ export function drawAtlas(g, st) {
     g.fillStyle = cabGrad; rr(g, fx + 14, fy - 19, 64, 19, 4); g.fill(); g.stroke();
     g.fillStyle = 'rgba(255,217,138,0.95)';
     for (let wn = 0; wn < 4; wn++) { rr(g, fx + 20 + wn * 15, fy - 15, 9, 12, 4); g.fill(); }
+    // v16 atlas depth: window passenger silhouettes, hull plank lines,
+    // bow wave — catalogue cards read as miniature paintings.
+    g.fillStyle = 'rgba(90,50,20,0.85)';
+    for (let wn = 0; wn < 4; wn++) {
+      const wx = fx + 24.5 + wn * 15;
+      g.beginPath(); g.arc(wx, fy - 9, 3.1, 0, 7); g.fill();
+      if (wn % 2 === 0) for (const d of [-1, 1]) { g.beginPath(); g.moveTo(wx + d * 2.8, fy - 11); g.lineTo(wx + d * 2.2, fy - 15); g.lineTo(wx + d * 0.6, fy - 11.6); g.closePath(); g.fill(); }
+    }
+    g.strokeStyle = 'rgba(255,238,196,0.35)'; g.lineWidth = 1.4;
+    for (const py of [fy + 5, fy + 10]) { g.beginPath(); g.moveTo(fx + 6, py); g.lineTo(fx + 86, py); g.stroke(); }
+    g.strokeStyle = 'rgba(235,248,255,0.75)'; g.lineWidth = 2; g.lineCap = 'round';
+    for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(fx + 88 + k * 3, fy + 14 + k * 3, 7 - k, Math.PI * 1.05, Math.PI * 1.8); g.stroke(); }
     g.fillStyle = route.roof; g.beginPath(); g.moveTo(fx + 8, fy - 18); g.quadraticCurveTo(fx + 46, fy - 32, fx + 84, fy - 18); g.closePath(); g.fill(); g.stroke();
     // v15 ferry reflection under every atlas card.
     g.save(); g.globalAlpha = 0.22; g.fillStyle = route.hull;
@@ -669,6 +681,13 @@ export function drawAtlas(g, st) {
       const coatGrad = g.createLinearGradient(px - 6, fy - 20, px + 6, fy - 4);
       coatGrad.addColorStop(0, shade(coatC, 36)); coatGrad.addColorStop(1, shade(coatC, -34));
       g.fillStyle = coatGrad; rr(g, px - 6.4, fy - 20, 12.8, 16, 3.5); g.fill(); g.stroke();
+      // v16 atlas cast: scarf band + arm strokes + coat light edge
+      g.fillStyle = shade(coatC, 58); rr(g, px - 5.6, fy - 20.6, 11.2, 3.6, 1.8); g.fill();
+      g.strokeStyle = shade(coatC, -36); g.lineWidth = 2.6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(px - 5.4, fy - 16); g.quadraticCurveTo(px - 8.6, fy - 10, px - 6.4, fy - 5); g.stroke();
+      g.beginPath(); g.moveTo(px + 5.4, fy - 16); g.quadraticCurveTo(px + 8.6, fy - 10, px + 6.4, fy - 5); g.stroke();
+      g.strokeStyle = 'rgba(255,246,214,0.55)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(px - 5.6, fy - 17); g.lineTo(px - 5.6, fy - 6); g.stroke();
     }
     g.strokeStyle = 'rgba(16,20,48,0.9)'; g.lineWidth = 1.6;
     g.beginPath(); g.moveTo(fx + 4, fy - 40); g.quadraticCurveTo(fx + 46, fy - 28, fx + 88, fy - 40); g.stroke();

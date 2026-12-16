@@ -242,9 +242,17 @@ function drawPlay() {
     g.save(); g.beginPath(); g.rect(PANEL_R.x, 64, PW, PH); g.clip();
     for (let band = 0; band < 5; band++) {
       const fy = 110 + band * 104 + Math.sin(st.t * 0.35 + band * 1.7) * 14;
-      const fog = g.createLinearGradient(0, fy - 42, 0, fy + 42);
-      fog.addColorStop(0, 'rgba(220,232,255,0)'); fog.addColorStop(0.5, 'rgba(220,232,255,0.34)'); fog.addColorStop(1, 'rgba(220,232,255,0)');
-      g.fillStyle = fog; g.fillRect(PANEL_R.x, fy - 42, PW, 84);
+      const fog = g.createLinearGradient(0, fy - 34, 0, fy + 34);
+      fog.addColorStop(0, 'rgba(220,232,255,0)'); fog.addColorStop(0.5, 'rgba(220,232,255,0.19)'); fog.addColorStop(1, 'rgba(220,232,255,0)');
+      g.fillStyle = fog; g.fillRect(PANEL_R.x, fy - 34, PW, 68);
+      // crisp fog edge: mode stays legible without washing the panel soft
+      g.strokeStyle = 'rgba(235,244,255,0.42)'; g.lineWidth = 2;
+      g.beginPath();
+      for (let x = 0; x <= PW; x += 30) {
+        const yy = fy + Math.sin(x * 0.018 + band * 1.9 + st.t * 0.35) * 7;
+        x ? g.lineTo(PANEL_R.x + x, yy) : g.moveTo(PANEL_R.x + x, yy);
+      }
+      g.stroke();
     }
     g.restore();
   } else if (modeId === 'dark') {
