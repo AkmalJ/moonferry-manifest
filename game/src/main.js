@@ -2,7 +2,7 @@
 // 72 crossings x 18 misprints = 1296, 20 tell kinds, 6 modes, 6 ferrymen.
 import { CROSSINGS, FERRYMEN } from './data.js';
 import { PW, PH, buildCrossing, drawPanel } from './scene.js';
-import { W, H, PANEL_L, PANEL_R, TELL_COUNTS, drawBackground, drawTopHud, drawPanelFrame, drawPanelRibbon, drawMarkers, drawFooter, drawPops, drawTitle, drawAtlas, drawCodex, drawClearModal, drawTimeUpModal, drawMagnifierIcon } from './hud.js';
+import { W, H, PANEL_L, PANEL_R, PANEL_SCALE, PANEL_Y, PANEL_W, PANEL_H, TELL_COUNTS, drawBackground, drawTopHud, drawPanelFrame, drawPanelRibbon, drawMarkers, drawFooter, drawPops, drawTitle, drawAtlas, drawCodex, drawClearModal, drawTimeUpModal, drawMagnifierIcon } from './hud.js';
 import { FerryAudio } from './audio.js';
 
 const canvas = document.getElementById('game');
@@ -97,9 +97,9 @@ function findDiff(d, px) {
   const gain = 150 + Math.min(st.streak - 1, 10) * 25;
   st.score += gain;
   audio.found(st.streak);
-  burst(px + d.x, 64 + d.y, 14 + Math.min(st.streak, 8) * 2);
-  pop(px + d.x, 64 + d.y - 44, `+${gain}`, '#ffe95e', 27);
-  pop(px + d.x, 64 + d.y + 62, d.phrase, '#9fe8c0', 16);
+  burst(px + d.x * PANEL_SCALE, PANEL_Y + d.y * PANEL_SCALE, 14 + Math.min(st.streak, 8) * 2);
+  pop(px + d.x * PANEL_SCALE, PANEL_Y + d.y * PANEL_SCALE - 44, `+${gain}`, '#ffe95e', 27);
+  pop(px + d.x * PANEL_SCALE, PANEL_Y + d.y * PANEL_SCALE + 62, d.phrase, '#9fe8c0', 16);
   if (st.found.size >= st.diffs.length) {
     st.starsEarned = st.wrong === 0 && st.timeLeft > 90 ? 3 : st.wrong <= 3 ? 2 : 1;
     st.score += Math.floor(st.timeLeft) * 2;
@@ -123,9 +123,9 @@ function wrongClick(x, y) {
 }
 
 function panelAt(x, y) {
-  if (y >= 64 && y <= 64 + PH) {
-    if (x >= PANEL_L.x && x <= PANEL_L.x + PW) return { side: 'left', px: PANEL_L.x, lx: x - PANEL_L.x, ly: y - 64 };
-    if (x >= PANEL_R.x && x <= PANEL_R.x + PW) return { side: 'right', px: PANEL_R.x, lx: x - PANEL_R.x, ly: y - 64 };
+  if (y >= PANEL_Y && y <= PANEL_Y + PANEL_H) {
+    if (x >= PANEL_L.x && x <= PANEL_L.x + PANEL_W) return { side: 'left', px: PANEL_L.x, lx: (x - PANEL_L.x) / PANEL_SCALE, ly: (y - PANEL_Y) / PANEL_SCALE };
+    if (x >= PANEL_R.x && x <= PANEL_R.x + PANEL_W) return { side: 'right', px: PANEL_R.x, lx: (x - PANEL_R.x) / PANEL_SCALE, ly: (y - PANEL_Y) / PANEL_SCALE };
   }
   return null;
 }
@@ -344,22 +344,22 @@ function drawPlay() {
   drawPanelFrame(g, PANEL_R.x);
   g.save();
   if (st.shake > 0) g.translate((Math.random() - 0.5) * st.shake * 14, (Math.random() - 0.5) * st.shake * 10);
-  g.save(); g.translate(PANEL_L.x, 64); drawPanel(g, st.scene, 'left', st.t); g.restore();
-  g.save(); g.translate(PANEL_R.x, 64); drawPanel(g, st.scene, 'right', st.t); g.restore();
+  g.save(); g.translate(PANEL_L.x, PANEL_Y); g.scale(PANEL_SCALE, PANEL_SCALE); drawPanel(g, st.scene, 'left', st.t); g.restore();
+  g.save(); g.translate(PANEL_R.x, PANEL_Y); g.scale(PANEL_SCALE, PANEL_SCALE); drawPanel(g, st.scene, 'right', st.t); g.restore();
   // mode atmosphere: Lantern Fog drifts over the arrival manifest,
   // Dark Water dims both panels to lantern light (markers stay on top).
   const modeId = CROSSINGS[st.crossing].mode.id;
   if (modeId === 'fog') {
-    g.save(); g.beginPath(); g.rect(PANEL_R.x, 64, PW, PH); g.clip();
+    g.save(); g.beginPath(); g.rect(PANEL_R.x, PANEL_Y, PANEL_W, PANEL_H); g.clip();
     for (let band = 0; band < 5; band++) {
-      const fy = 110 + band * 104 + Math.sin(st.t * 0.35 + band * 1.7) * 14;
+      const fy = 104 + band * 108 + Math.sin(st.t * 0.35 + band * 1.7) * 14;
       const fog = g.createLinearGradient(0, fy - 34, 0, fy + 34);
       fog.addColorStop(0, 'rgba(220,232,255,0)'); fog.addColorStop(0.5, 'rgba(220,232,255,0.19)'); fog.addColorStop(1, 'rgba(220,232,255,0)');
-      g.fillStyle = fog; g.fillRect(PANEL_R.x, fy - 34, PW, 68);
+      g.fillStyle = fog; g.fillRect(PANEL_R.x, fy - 34, PANEL_W, 68);
       // crisp fog edge: mode stays legible without washing the panel soft
       g.strokeStyle = 'rgba(235,244,255,0.42)'; g.lineWidth = 2;
       g.beginPath();
-      for (let x = 0; x <= PW; x += 30) {
+      for (let x = 0; x <= PANEL_W; x += 30) {
         const yy = fy + Math.sin(x * 0.018 + band * 1.9 + st.t * 0.35) * 7;
         x ? g.lineTo(PANEL_R.x + x, yy) : g.moveTo(PANEL_R.x + x, yy);
       }
@@ -368,12 +368,12 @@ function drawPlay() {
     g.restore();
   } else if (modeId === 'dark') {
     for (const px of [PANEL_L.x, PANEL_R.x]) {
-      g.save(); g.beginPath(); g.rect(px, 64, PW, PH); g.clip();
-      g.fillStyle = 'rgba(4,6,26,0.42)'; g.fillRect(px, 64, PW, PH);
-      for (const [lx, ly] of [[300, 240], [120, 420], [480, 420]]) {
-        const glow = g.createRadialGradient(px + lx, 64 + ly, 8, px + lx, 64 + ly, 190);
+      g.save(); g.beginPath(); g.rect(px, PANEL_Y, PANEL_W, PANEL_H); g.clip();
+      g.fillStyle = 'rgba(4,6,26,0.42)'; g.fillRect(px, PANEL_Y, PANEL_W, PANEL_H);
+      for (const [lx, ly] of [[310, 248], [124, 435], [497, 435]]) {
+        const glow = g.createRadialGradient(px + lx, PANEL_Y + ly, 8, px + lx, PANEL_Y + ly, 197);
         glow.addColorStop(0, 'rgba(255,214,110,0.30)'); glow.addColorStop(1, 'rgba(255,214,110,0)');
-        g.fillStyle = glow; g.fillRect(px + lx - 190, 64 + ly - 190, 380, 380);
+        g.fillStyle = glow; g.fillRect(px + lx - 197, PANEL_Y + ly - 197, 394, 394);
       }
       g.restore();
     }
@@ -430,12 +430,14 @@ function spacedDiffs(n) {
   }
   return picked;
 }
+const panelPoint = (px, d) => ({ x: px + d.x * PANEL_SCALE, y: PANEL_Y + d.y * PANEL_SCALE });
 function stageShot(name) {
   if (name === 'play1') {
     loadCrossing(0); st.score = 1250; st.streak = 4; st.timeLeft = 168;
     const shown = spacedDiffs(7);
     shown.forEach(d => st.found.add(d.id));
-    pop(PANEL_R.x + shown[shown.length - 1].x, 64 + shown[shown.length - 1].y - 48, '+275', '#ffe95e', 28);
+    const pp = panelPoint(PANEL_R.x, shown[shown.length - 1]);
+    pop(pp.x, pp.y - 48, '+275', '#ffe95e', 28);
   } else if (name === 'play2') {
     loadCrossing(13); st.score = 980; st.streak = 3; st.timeLeft = 191; st.hints = 2;
     const shown = spacedDiffs(6);
@@ -443,8 +445,9 @@ function stageShot(name) {
     st.loupe = true;
     const target = st.diffs.find(d => !st.found.has(d.id) && ['passenger', 'cat', 'umbrella', 'telescope', 'landmark'].includes(d.type) && d.x > 300)
       || st.diffs.find(d => !st.found.has(d.id) && d.x > 330 && d.x < 520 && d.y > 120 && d.y < 330) || st.diffs[9];
-    st.mouse = { x: PANEL_R.x + target.x, y: 64 + target.y };
-    pop(PANEL_L.x + shown[shown.length - 1].x, 64 + shown[shown.length - 1].y - 48, '+225', '#ffe95e', 27);
+    st.mouse = panelPoint(PANEL_R.x, target);
+    const pp = panelPoint(PANEL_L.x, shown[shown.length - 1]);
+    pop(pp.x, pp.y - 48, '+225', '#ffe95e', 27);
   } else if (name === 'atlas') {
     st.screen = 'atlas'; st.crossing = 7;
     st.progress = { 0: 3, 1: 2, 2: 3, 6: 2, 7: 1 };
@@ -475,8 +478,9 @@ function stageShot(name) {
     shown.forEach(d => st.found.add(d.id));
     if (CROSSINGS[idx].mode.id === 'keen') st.loupe = true;
     const target = st.diffs.find(d => !st.found.has(d.id) && d.x > 300 && d.y > 110 && d.y < 340) || st.diffs[9];
-    st.mouse = { x: PANEL_R.x + target.x, y: 64 + target.y };
-    pop(PANEL_R.x + shown[shown.length - 1].x, 64 + shown[shown.length - 1].y - 48, '+275', '#ffe95e', 28);
+    st.mouse = panelPoint(PANEL_R.x, target);
+    const pp = panelPoint(PANEL_R.x, shown[shown.length - 1]);
+    pop(pp.x, pp.y - 48, '+275', '#ffe95e', 28);
   }
 }
 if (params.has('shot')) stageShot(params.get('shot'));
@@ -501,7 +505,7 @@ window.__game = {
   setTimeLeft: sec => { st.deadlineAt = performance.now() + sec * 1000; st.timeLeft = Math.max(0, sec); st.lastTickSec = -1; },
   hint: () => useHint(),
   accuse: i => accuse(i),
-  panels: { left: PANEL_L, right: PANEL_R, pw: PW, ph: PH },
+  panels: { left: PANEL_L, right: PANEL_R, pw: PW, ph: PH, scale: PANEL_SCALE, y: PANEL_Y, w: PANEL_W, h: PANEL_H },
 };
 
 requestAnimationFrame(frame);

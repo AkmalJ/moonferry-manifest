@@ -1076,6 +1076,16 @@ const DRAW = {
     const rim = g.createLinearGradient(x - 16 * s, 0, x + 16 * s, 0);
     rim.addColorStop(0, 'rgba(255,240,190,0.5)'); rim.addColorStop(0.4, 'rgba(255,255,255,0)'); rim.addColorStop(1, 'rgba(0,0,30,0.38)');
     g.fillStyle = rim; g.fillRect(x - 17 * s, base - 54 * s, 34 * s, 54 * s);
+    // v26 volumetric cast: dark side plane + lit shoulder caps so each
+    // passenger reads as a rounded solid, not a flat coat silhouette.
+    g.fillStyle = 'rgba(10,10,40,0.30)';
+    g.beginPath(); g.moveTo(x + 7 * s, base - 52 * s); g.quadraticCurveTo(x + 17 * s, base - 44 * s, x + 18.5 * s, base);
+    g.lineTo(x + 10 * s, base); g.quadraticCurveTo(x + 11 * s, base - 28 * s, x + 7 * s, base - 52 * s); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,244,205,0.55)';
+    g.beginPath(); g.ellipse(x - 11 * s, base - 49 * s, 7.5 * s, 4.4 * s, -0.45, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(x + 11 * s, base - 49 * s, 7.5 * s, 4.4 * s, 0.45, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,240,190,0.75)'; g.lineWidth = 2.2 * s; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x - 16.4 * s, base - 40 * s); g.quadraticCurveTo(x - 17.6 * s, base - 18 * s, x - 17.8 * s, base - 3 * s); g.stroke();
     g.restore();
     // v15 coat lapels + shoes: tailored front plane and feet on the deck.
     g.fillStyle = shade(it.c1, 34); g.strokeStyle = 'rgba(8,10,40,0.55)'; g.lineWidth = 1.6 * s;
