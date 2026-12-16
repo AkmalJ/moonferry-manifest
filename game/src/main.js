@@ -1,5 +1,5 @@
 // MOONFERRY MANIFEST — game state, input, loupe, scoring, screens.
-// 36 crossings x 18 misprints = 648, 16 tell kinds, 6 modes, 6 ferrymen.
+// 36 crossings x 18 misprints = 648, 20 tell kinds, 6 modes, 6 ferrymen.
 import { CROSSINGS, FERRYMEN } from './data.js';
 import { PW, PH, buildCrossing, drawPanel } from './scene.js';
 import { W, H, PANEL_L, PANEL_R, TELL_COUNTS, drawBackground, drawTopHud, drawPanelFrame, drawPanelRibbon, drawMarkers, drawFooter, drawPops, drawTitle, drawAtlas, drawCodex, drawClearModal, drawMagnifierIcon } from './hud.js';

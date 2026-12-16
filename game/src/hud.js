@@ -245,7 +245,7 @@ export function drawFooter(g, st) {
   plaque(g, 14, 592, 1252, 120);
   // two zoned halves with a divider: log + taxonomy | suspects
   g.strokeStyle = 'rgba(255,214,140,0.28)'; g.lineWidth = 1.4;
-  g.beginPath(); g.moveTo(652, 602); g.lineTo(652, 702); g.stroke();
+  g.beginPath(); g.moveTo(596, 602); g.lineTo(596, 702); g.stroke();
   // manifest log (teaching): header row, then two big lines with clear air.
   // v7: taxonomy chips removed from footer (codex proves the 16 kinds);
   // the freed row carries hints/streak/miss as three large pills.
@@ -253,9 +253,9 @@ export function drawFooter(g, st) {
   const foundList = st.diffs.filter(d => st.found.has(d.id));
   const lastTwo = foundList.slice(-2);
   const hiding = `${st.diffs.length - foundList.length} STILL HIDING`;
-  g.fillStyle = 'rgba(255,93,143,0.22)'; rr(g, 640 - 148, 597, 148, 21, 10.5); g.fill();
-  g.strokeStyle = '#ff5d8f'; g.lineWidth = 1.6; rr(g, 640 - 148, 597, 148, 21, 10.5); g.stroke();
-  text(g, hiding, 640 - 74, 608, 12, '#ffd7e6', 'center');
+  g.fillStyle = 'rgba(255,93,143,0.22)'; rr(g, 440, 597, 148, 21, 10.5); g.fill();
+  g.strokeStyle = '#ff5d8f'; g.lineWidth = 1.6; rr(g, 440, 597, 148, 21, 10.5); g.stroke();
+  text(g, hiding, 514, 608, 12.5, '#ffd7e6', 'center');
   if (lastTwo.length) {
     lastTwo.forEach((d, i) => {
       const n = st.diffs.indexOf(d) + 1;
@@ -271,16 +271,16 @@ export function drawFooter(g, st) {
     [`HINTS ${st.hints}`, '#9fe8c0'],
     [`STREAK ×${st.streak}`, '#ffe95e'],
     [`MISS −${c.mode.penalty}s`, '#ff8a7a'],
-    ['16 KINDS · C', '#dbe4ff'],
+    ['20 KINDS · C', '#dbe4ff'],
   ];
   pills.forEach(([label, color], i) => {
-    const x = 34 + i * 152;
-    g.fillStyle = 'rgba(255,255,255,0.07)'; rr(g, x, 672, 140, 32, 16); g.fill();
-    g.strokeStyle = color; g.lineWidth = 1.8; rr(g, x, 672, 140, 32, 16); g.stroke();
-    text(g, label, x + 70, 689, 16, color, 'center');
+    const x = 34 + i * 136;
+    g.fillStyle = 'rgba(255,255,255,0.07)'; rr(g, x, 672, 128, 32, 16); g.fill();
+    g.strokeStyle = color; g.lineWidth = 1.8; rr(g, x, 672, 128, 32, 16); g.stroke();
+    text(g, label, x + 64, 689, 15.5, color, 'center');
   });
   // ferrymen suspect cards + evidence leader (second system at a glance)
-  text(g, 'WHO FORGED IT?', 664, 610, 16, GOLD);
+  text(g, 'WHO FORGED IT?', 608, 610, 16, GOLD);
   const evs = FERRYMEN.map((f, i) => evidenceFor(st, i));
   const lead = evs.indexOf(Math.max(...evs));
   if (evs[lead] > 0) {
@@ -289,22 +289,22 @@ export function drawFooter(g, st) {
     text(g, `👑 LEAD: ${FERRYMEN[lead].name.replace(' the Clerk', '')} · evidence ${evs[lead]}`, 1132, 608, 12.5, '#ffd7e6', 'center');
   }
   FERRYMEN.forEach((f, i) => {
-    const cx = 664 + i * 99, cy = 624, ev = evs[i];
+    const cx = 608 + i * 110, cy = 624, ev = evs[i];
     const hot = ev >= 4 || (ev > 0 && i === lead);
     g.fillStyle = hot ? 'rgba(255,93,143,0.20)' : 'rgba(255,255,255,0.05)';
-    rr(g, cx, cy, 93, 80, 10); g.fill();
+    rr(g, cx, cy, 104, 80, 10); g.fill();
     g.strokeStyle = hot ? '#ff5d8f' : 'rgba(255,214,140,0.45)'; g.lineWidth = hot ? 2.6 : 1.6;
-    rr(g, cx, cy, 93, 80, 10); g.stroke();
-    ferrymanPortrait(g, f, cx + 46.5, cy + 25, 0.68);
+    rr(g, cx, cy, 104, 80, 10); g.stroke();
+    ferrymanPortrait(g, f, cx + 52, cy + 24, 0.72);
     if (i === lead && ev > 0) {
-      g.beginPath(); g.arc(cx + 83, cy + 10, 10, 0, 7); g.fillStyle = '#ffe95e'; g.fill();
+      g.beginPath(); g.arc(cx + 93, cy + 10, 10, 0, 7); g.fillStyle = '#ffe95e'; g.fill();
       g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke();
-      text(g, '👑', cx + 83, cy + 10.5, 11, INK, 'center');
+      text(g, '👑', cx + 93, cy + 10.5, 11, INK, 'center');
     }
-    text(g, f.name.replace(' the Clerk', ''), cx + 46.5, cy + 55, 13.5, '#fff8e6', 'center');
-    text(g, f.signs.join(' + '), cx + 46.5, cy + 66, 10.5, GOLD, 'center');
+    text(g, f.name.replace(' the Clerk', ''), cx + 52, cy + 55, 15, '#fff8e6', 'center');
+    text(g, f.signs.join(' + '), cx + 52, cy + 67, 11.5, GOLD, 'center');
     for (let d = 0; d < 6; d++) {
-      g.beginPath(); g.arc(cx + 21.5 + d * 10, cy + 74, 3.4, 0, 7);
+      g.beginPath(); g.arc(cx + 27 + d * 10, cy + 75, 3.6, 0, 7);
       g.fillStyle = d < ev ? '#ff5d8f' : 'rgba(255,255,255,0.22)'; g.fill();
     }
   });
@@ -389,7 +389,7 @@ export function drawTitle(g, st, scene) {
   text(g, 'MANIFEST', 56, 134, 64, '#fff8e6');
   text(g, 'One forger rewrites every manifest.', 58, 178, 21, '#cdd8ff', 'left', 'normal');
   text(g, 'Spot the lies, then accuse.', 58, 204, 21, '#cdd8ff', 'left', 'normal');
-  const pills = ['36 CROSSINGS', '648 MISPRINTS', '16 TELL KINDS', '6 FERRYMEN'];
+  const pills = ['36 CROSSINGS', '648 MISPRINTS', '20 TELL KINDS', '6 FERRYMEN'];
   pills.forEach((p, i) => {
     const x = 56 + (i % 2) * 208, y = 228 + Math.floor(i / 2) * 44;
     g.fillStyle = 'rgba(20,26,64,0.92)'; rr(g, x, y, 196, 36, 18); g.fill();
@@ -399,7 +399,7 @@ export function drawTitle(g, st, scene) {
   // manifest scroll foreground: how it plays in three beats
   plaque(g, 250, 548, 780, 118, 'rgba(253,243,216,0.98)');
   text(g, 'HOW A CROSSING WORKS', 640, 572, 15, '#8c2f39', 'center');
-  const beats = [['1 · COMPARE', 'Departure vs arrival'], ['2 · SPOT 18 LIES', '16 tell kinds, −5s a miss'], ['3 · ACCUSE', 'Evidence dots name the forger']];
+  const beats = [['1 · COMPARE', 'Departure vs arrival'], ['2 · SPOT 18 LIES', '20 tell kinds, −5s a miss'], ['3 · ACCUSE', 'Evidence dots name the forger']];
   beats.forEach(([a, b], i) => {
     const x = 386 + i * 254;
     text(g, a, x, 602, 19, INK, 'center');
@@ -420,13 +420,13 @@ export function drawTitle(g, st, scene) {
     text(g, label, x + 118, 697, 19, INK, 'center');
     return { x, y: 678, w: 236, h: 36 };
   };
-  st.buttons = { start: btn(258, '▶  SET SAIL', '#ffd23f'), atlas: btn(522, '36-CROSSING ATLAS', '#9fe8c0'), codex: btn(786, '16-KIND CODEX', '#ffb3c7') };
+  st.buttons = { start: btn(258, '▶  SET SAIL', '#ffd23f'), atlas: btn(522, '36-CROSSING ATLAS', '#9fe8c0'), codex: btn(786, '20-KIND CODEX', '#ffb3c7') };
 }
 
 export function drawAtlas(g, st) {
   drawBackground(g);
   text(g, 'THE 36-CROSSING ATLAS', 640, 34, 34, GOLD, 'center');
-  text(g, `6 routes × 6 crossings · ${TOTAL_MISPRINTS} misprints · 16 tell kinds · 6 modes · 6 ferrymen — every crossing proven below`, 640, 64, 16.5, '#fff8e6', 'center');
+  text(g, `6 routes × 6 crossings · ${TOTAL_MISPRINTS} misprints · 20 tell kinds · 6 modes · 6 ferrymen — every crossing proven below`, 640, 64, 16.5, '#fff8e6', 'center');
   const x0 = 184, y0 = 86, tw = 168, th = 88, gap = 7;
   st.atlasRects = [];
   // route rail: one named route card per row, never clipped
@@ -505,9 +505,10 @@ export function drawAtlas(g, st) {
     g.fillStyle = '#fdf3d8'; rr(g, fx + 14, fy - 19, 64, 19, 4); g.fill(); g.stroke();
     g.fillStyle = route.roof; g.beginPath(); g.moveTo(fx + 8, fy - 18); g.quadraticCurveTo(fx + 46, fy - 32, fx + 84, fy - 18); g.closePath(); g.fill(); g.stroke();
     for (let p = 0; p < 6; p++) {
-      const px = fx + 20 + p * 10.5;
-      g.beginPath(); g.arc(px, fy - 23, 4.6, 0, 7); g.fillStyle = ['#f2c79b', '#8a6a4a', '#e07a3f', '#5a5f7a', '#58b368', '#8a5f38'][p]; g.fill();
-      g.fillStyle = coats[(p * 3 + c.leg + c.route) % coats.length]; rr(g, px - 4.4, fy - 19, 8.8, 12, 3); g.fill();
+      const px = fx + 19 + p * 11;
+      g.beginPath(); g.arc(px, fy - 25, 5.6, 0, 7); g.fillStyle = ['#f2c79b', '#8a6a4a', '#e07a3f', '#5a5f7a', '#58b368', '#8a5f38'][p]; g.fill();
+      g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+      g.fillStyle = coats[(p * 3 + c.leg + c.route) % coats.length]; rr(g, px - 5.2, fy - 20, 10.4, 14, 3.5); g.fill(); g.stroke();
     }
     g.strokeStyle = 'rgba(16,20,48,0.9)'; g.lineWidth = 1.6;
     g.beginPath(); g.moveTo(fx + 4, fy - 34); g.quadraticCurveTo(fx + 46, fy - 20, fx + 88, fy - 34); g.stroke();
@@ -545,7 +546,7 @@ export function drawAtlas(g, st) {
     g.beginPath(); g.arc(x + 15, y + th - 10, 10, 0, 7); g.fillStyle = GOLD; g.fill();
     g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
     text(g, String(i + 1), x + 15, y + th - 9.4, 12, INK, 'center');
-    text(g, c.name, x + 30, y + th - 9.4, 14.5, '#fff8e6');
+    text(g, c.name, x + 30, y + th - 9.4, 15.5, '#fff8e6');
     const stars = st.progress[c.index] || 0;
     g.fillStyle = 'rgba(10,14,40,0.85)'; rr(g, x + tw - 76, y + 6, 70, 18, 9); g.fill();
     g.strokeStyle = 'rgba(255,214,140,0.7)'; g.lineWidth = 1.4; rr(g, x + tw - 76, y + 6, 70, 18, 9); g.stroke();
@@ -561,66 +562,67 @@ export function drawAtlas(g, st) {
 }
 
 export function drawCodex(g, st) {
-  // THE TELL CODEX — proof screen: every one of the 16 kinds with a real
+  // THE TELL CODEX — proof screen: every one of the 20 kinds with a real
   // before/after example drawn by the game's own code and its honest
   // count across all 648 misprints.
   drawBackground(g);
   text(g, 'THE TELL CODEX', 34, 38, 38, GOLD);
-  text(g, '16 KINDS OF MISPRINT', 1246, 34, 24, '#fff8e6', 'right');
+  text(g, '20 KINDS OF MISPRINT', 1246, 34, 24, '#fff8e6', 'right');
   const caught = TELLS.filter(t => st.diffs.some(d => d.tell === t.id && st.found.has(d.id))).length;
-  text(g, `each entry: the departure manifest, then the arrival lie — ${caught} of 16 kinds caught this crossing · counts across all ${TOTAL_MISPRINTS} misprints`, 34, 70, 15.5, '#cdd8ff', 'left', 'normal');
+  text(g, `each entry: the departure manifest, then the arrival lie — ${caught} of 20 kinds caught this crossing · counts across all ${TOTAL_MISPRINTS} misprints`, 34, 70, 15.5, '#cdd8ff', 'left', 'normal');
   text(g, 'click or ESC to return', 1246, 66, 14, '#ffb3c7', 'right', 'normal');
-  const x0 = 26, y0 = 92, cw = 300, ch = 134, gap = 12;
+  const x0 = 20, y0 = 92, cw = 240, ch = 134, gap = 10;
   TELLS.forEach((t, i) => {
-    const x = x0 + (i % 4) * (cw + gap), y = y0 + Math.floor(i / 4) * (ch + 10);
+    const x = x0 + (i % 5) * (cw + gap), y = y0 + Math.floor(i / 5) * (ch + 10);
     const n = TELL_COUNTS[t.id];
     const seen = st.diffs.some(d => d.tell === t.id && st.found.has(d.id));
     g.fillStyle = seen ? 'rgba(255,238,194,0.10)' : 'rgba(255,255,255,0.045)';
     rr(g, x, y, cw, ch, 12); g.fill();
     g.strokeStyle = t.color; g.lineWidth = 2; rr(g, x, y, cw, ch, 12); g.stroke();
-    text(g, `${i + 1} · ${t.label}`, x + 14, y + 20, 17, '#fff8e6');
-    text(g, `×${n}`, x + cw - 14, y + 20, 17, t.color, 'right');
+    text(g, `${i + 1} · ${t.label}`, x + 12, y + 20, 15.5, '#fff8e6');
+    text(g, `×${n}`, x + cw - 12, y + 20, 15.5, t.color, 'right');
     // before / after cells on manifest paper
     for (const side of [0, 1]) {
-      const cx = x + 14 + side * 142;
+      const cx = x + 10 + side * 112;
       const grad = g.createLinearGradient(cx, y + 34, cx, y + 104);
       grad.addColorStop(0, '#22336e'); grad.addColorStop(1, '#101c46');
-      g.fillStyle = grad; rr(g, cx, y + 34, 130, 70, 8); g.fill();
-      g.strokeStyle = 'rgba(255,214,140,0.55)'; g.lineWidth = 1.4; rr(g, cx, y + 34, 130, 70, 8); g.stroke();
-      g.save(); g.beginPath(); rr(g, cx, y + 34, 130, 70, 8); g.clip();
+      g.fillStyle = grad; rr(g, cx, y + 34, 104, 70, 8); g.fill();
+      g.strokeStyle = 'rgba(255,214,140,0.55)'; g.lineWidth = 1.4; rr(g, cx, y + 34, 104, 70, 8); g.stroke();
+      g.save(); g.beginPath(); rr(g, cx, y + 34, 104, 70, 8); g.clip();
       // mini river-night scene inside every cell: no empty navy boxes
       g.fillStyle = 'rgba(255,248,214,0.85)';
       for (let s = 0; s < 14; s++) { g.globalAlpha = 0.35 + ((s * 37 + i * 13) % 10) / 16; g.beginPath(); g.arc(cx + 8 + ((s * 53 + i * 29) % 114), y + 40 + ((s * 31) % 34), 1.5, 0, 7); g.fill(); }
       g.globalAlpha = 1;
       g.fillStyle = 'rgba(8,16,44,0.75)';
       g.beginPath(); g.moveTo(cx, y + 86);
-      for (let hx = 0; hx <= 130; hx += 26) g.lineTo(cx + hx, y + 78 + Math.sin(hx * 0.09 + i) * 5);
-      g.lineTo(cx + 130, y + 86); g.closePath(); g.fill();
-      g.fillStyle = 'rgba(20,64,110,0.9)'; g.fillRect(cx, y + 86, 130, 18);
+      for (let hx = 0; hx <= 104; hx += 26) g.lineTo(cx + hx, y + 78 + Math.sin(hx * 0.09 + i) * 5);
+      g.lineTo(cx + 104, y + 86); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(20,64,110,0.9)'; g.fillRect(cx, y + 86, 104, 18);
       g.strokeStyle = 'rgba(190,230,255,0.65)'; g.lineWidth = 2;
-      for (let wv = 0; wv < 3; wv++) { g.beginPath(); g.arc(cx + 24 + wv * 42 + (i % 3) * 6, y + 96, 10, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+      for (let wv = 0; wv < 3; wv++) { g.beginPath(); g.arc(cx + 18 + wv * 34 + (i % 3) * 5, y + 96, 9, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
       g.fillStyle = '#ffd98a';
-      for (let ln = 0; ln < 3; ln++) { g.beginPath(); g.arc(cx + 18 + ln * 47 + (i % 4) * 5, y + 92, 3, 0, 7); g.fill(); }
-      drawTellExample(g, t.id, cx + 65, y + 69, side === 1);
+      for (let ln = 0; ln < 3; ln++) { g.beginPath(); g.arc(cx + 14 + ln * 38 + (i % 4) * 4, y + 92, 3, 0, 7); g.fill(); }
+      drawTellExample(g, t.id, cx + 52, y + 69, side === 1);
       g.restore();
       if (side === 1) {
         g.strokeStyle = '#f2134d'; g.lineWidth = 3.4;
-        g.beginPath(); g.arc(cx + 65, y + 69, 30, 0, 7); g.stroke();
-        g.beginPath(); g.arc(cx + 88, y + 46, 10, 0, 7); g.fillStyle = '#f2134d'; g.fill();
+        g.beginPath(); g.arc(cx + 52, y + 69, 27, 0, 7); g.stroke();
+        g.beginPath(); g.arc(cx + 74, y + 47, 10, 0, 7); g.fillStyle = '#f2134d'; g.fill();
         g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
-        text(g, String(i + 1), cx + 88, y + 46.6, 11.5, '#fff', 'center');
+        text(g, String(i + 1), cx + 74, y + 47.6, 11, '#fff', 'center');
       }
     }
-    text(g, '›', x + cw / 2, y + 70, 26, GOLD, 'center');
-    text(g, phraseFor(t.id, CODEX_LABEL[t.id]), x + cw / 2, y + 121, 15, '#ffeec2', 'center', 'normal');
+    text(g, '›', x + cw / 2, y + 70, 24, GOLD, 'center');
+    text(g, phraseFor(t.id, CODEX_LABEL[t.id]), x + cw / 2, y + 121, 13.5, '#ffeec2', 'center', 'normal');
   });
-  text(g, `16 kinds · ${TOTAL_MISPRINTS} misprints · 36 crossings · 6 ferrymen — every count above is generated, not claimed`, 640, 700, 15, GOLD, 'center');
+  text(g, `20 kinds · ${TOTAL_MISPRINTS} misprints · 36 crossings · 6 ferrymen — every count above is generated, not claimed`, 640, 688, 15, GOLD, 'center');
 }
 const CODEX_LABEL = {
   recoloured: 'owl passenger', vanished: 'dock lantern', swapped: 'cargo crate', turned: 'ferry flag',
   counted: 'lantern string', mirrored: 'jumping fish', moved: 'buoy', inverted: 'umbrella',
   enlarged: 'ship cat', shrunk: 'barrel', faded: 'moon', tilted: 'name board',
   lifted: 'mail sack', doubled: 'life ring', stretched: 'frog passenger', greyed: 'fox passenger',
+  patterned: 'bear passenger', shaped: 'cloud', lit: 'dock lantern', toppled: 'barrel',
 };
 
 export function drawClearModal(g, st) {

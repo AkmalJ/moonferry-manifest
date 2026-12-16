@@ -1,4 +1,4 @@
-# Moonferry Manifest — 36 crossings, 648 misprints, 16 tell kinds, 6 modes, 6 ferrymen
+# Moonferry Manifest — 36 crossings, 648 misprints, 20 tell kinds, 6 modes, 6 ferrymen
 
 [![make.fun · best-spot-the-difference-game-20261216-0400](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
 [![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/AkmalJ/moonferry-manifest/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
@@ -9,7 +9,7 @@
 Every night the Moonferry crosses six moonlit routes. Its departure
 manifest and arrival manifest should match — but one of the six ferrymen
 rewrites them. Spot the 18 misprints on each of the 36 crossings
-(648 in all), read the sixteen tell kinds, watch the evidence dots gather
+(648 in all), read the twenty tell kinds, watch the evidence dots gather
 under the suspects, then accuse the forger.
 
 ## The game
@@ -18,11 +18,11 @@ under the suspects, then accuse the forger.
   Reach, Verdant Canal, Rosewater Bay and Starfall Strait, each with its
   own palette, landmark and passenger cast. The 36-crossing atlas proves
   every crossing on one screen.
-- **648 misprints, 16 tell kinds** — recoloured, vanished, swapped,
+- **648 misprints, 20 tell kinds** — recoloured, vanished, swapped,
   turned, counted, mirrored, moved, inverted, enlarged, shrunk, faded,
-  tilted, lifted, doubled, stretched and greyed, tracked live in the
-  taxonomy bar, taught in the manifest log, and proven with before/after
-  examples and honest counts in the 16-kind Tell Codex (C).
+  tilted, lifted, doubled, stretched, greyed, patterned, shaped, lit
+  and toppled, taught in the manifest log and proven with before/after
+  examples and honest counts in the 20-kind Tell Codex (C).
 - **6 crossing modes** — Calm Crossing, Lantern Fog, Bell Rush, Keen Eye,
   Dark Water and Two Hands change the clock, hints, penalty and
   atmosphere of every sixth crossing; the verdict sheet lists all

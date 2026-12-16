@@ -1,6 +1,6 @@
 // MOONFERRY MANIFEST — data: routes, ferrymen, tell kinds, seeded crossings.
 // 36 crossings (6 routes x 6), 18 misprints each = 648 proven differences,
-// 16 tell kinds (every one a real visible transform, counted in the codex),
+// 20 tell kinds (every one a real visible transform, counted in the codex),
 // 6 crossing modes that change the rules, 6 ferrymen to accuse.
 
 export const TELLS = [
@@ -20,6 +20,10 @@ export const TELLS = [
   { id: 'doubled',    label: 'DOUBLED',    short: 'DOUBLE',  color: '#ff8a7a' },
   { id: 'stretched',  label: 'STRETCHED',  short: 'STRETCH',  color: '#c9b8ff' },
   { id: 'greyed',     label: 'GREYED',     short: 'GREYED',   color: '#cfd8ea' },
+  { id: 'patterned',  label: 'PATTERNED',  short: 'PATTERN',  color: '#ff7ab6' },
+  { id: 'shaped',     label: 'SHAPED',     short: 'SHAPED',   color: '#6ee7ff' },
+  { id: 'lit',        label: 'LIT',        short: 'LIT',      color: '#ffe95e' },
+  { id: 'toppled',    label: 'TOPPLED',    short: 'TOPPLE',   color: '#b8ff8a' },
 ];
 
 // Crossing modes: a named rule change per leg, shown in HUD and atlas.

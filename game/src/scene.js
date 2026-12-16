@@ -105,6 +105,10 @@ const TELL_PHRASE = {
   doubled: l => `the ${l} was painted twice`,
   stretched: l => `the ${l} stretched taller`,
   greyed: l => `the ${l} lost its colour`,
+  patterned: l => `the ${l} gained a pattern`,
+  shaped: l => `the ${l} changed shape`,
+  lit: l => `the ${l} was lit`,
+  toppled: l => `the ${l} toppled over`,
 };
 export const phraseFor = (tell, label) => TELL_PHRASE[tell](label);
 
@@ -125,6 +129,10 @@ export function applyTell(it, tell, k = 0) {
   else if (tell === 'doubled') it.double = true;
   else if (tell === 'stretched') { it.sx = 0.82; it.sy = 1.55; }
   else if (tell === 'greyed') it.grey = true;
+  else if (tell === 'patterned') it.pattern = true;
+  else if (tell === 'shaped') { it.sx = 0.68; it.sy = 1.34; }
+  else if (tell === 'lit') it.lit = true;
+  else if (tell === 'toppled') { it.rot = 1.28; it.dy = 12; }
   if (it.type === 'moon' && tell !== 'vanished') it.variant = (it.variant + 1) % 4;
 }
 
@@ -138,8 +146,8 @@ export function buildCrossing(crossing) {
   // countable group, turned/mirrored needs an asymmetric silhouette.
   const signs = FERRYMEN[crossing.culprit].signs;
   const others = TELLS.map(t => t.id).filter(id => !signs.includes(id));
-  // rotate the 8 non-signature slots through all 14 other kinds so every
-  // one of the 16 kinds genuinely occurs across the 36 crossings.
+  // rotate the 8 non-signature slots through all 18 other kinds so every
+  // one of the 20 kinds genuinely occurs across the 36 crossings.
   const rot = (crossing.index * 5) % others.length;
   const rotated = others.map((_, i) => others[(rot + i) % others.length]);
   const tellList = [
@@ -157,10 +165,16 @@ export function buildCrossing(crossing) {
   const pairs = [...tellList].sort((a, b) => restrict(a) - restrict(b)).map(tell => {
     const ok = id => {
       const type = items[id].type;
+      // keep diff centres out of the panel ribbon zone (top-left label)
+      const cc = centre(id);
+      if (cc.x < 316 && cc.y < 54) return false;
       if (tell === 'counted') return GROUPS.includes(type);
       if (tell === 'turned' || tell === 'mirrored') return ASYM.includes(type);
       // shape/opacity tells need a single solid object, not a group field
-      if (['enlarged', 'shrunk', 'faded', 'tilted', 'lifted', 'doubled', 'stretched', 'greyed'].includes(tell))
+      if (tell === 'patterned') return ['passenger', 'crate', 'sack', 'umbrella', 'lifering', 'buoy', 'barrel'].includes(type);
+      if (tell === 'lit') return ['lampPost', 'deckLamps', 'bulbs', 'portholes', 'landmark', 'moon', 'sign'].includes(type);
+      if (tell === 'toppled') return ['crate', 'barrel', 'sack', 'lampPost', 'umbrella', 'telescope', 'passenger', 'dockCrate'].includes(type);
+      if (['enlarged', 'shrunk', 'faded', 'tilted', 'lifted', 'doubled', 'stretched', 'greyed', 'shaped'].includes(tell))
         return !GROUPS.includes(type) && !['reflection', 'mast', 'landmark'].includes(type);
       return true;
     };
@@ -864,6 +878,28 @@ export function shade(hex, amt) {
   return `rgb(${r},${gg},${b})`;
 }
 
+// Patterned/lit overlays, painted in item-local coords over the item so
+// both tells read at a glance in play and in the codex proof cards.
+function tellOverlay(g, it) {
+  const cy = it.y + ({ passenger: -42, crate: -20, barrel: -21, sack: -18, umbrella: -18, lifering: 0, buoy: -6 }[it.type] || -14);
+  if (it.lit) {
+    const glow = g.createRadialGradient(it.x, cy, 4, it.x, cy, 62);
+    glow.addColorStop(0, 'rgba(255,233,94,0.85)'); glow.addColorStop(0.45, 'rgba(255,184,77,0.38)'); glow.addColorStop(1, 'rgba(255,184,77,0)');
+    g.fillStyle = glow; g.fillRect(it.x - 64, cy - 64, 128, 128);
+    circ(g, it.x, cy, 9, '#fff6c9', false);
+    g.strokeStyle = 'rgba(255,233,94,0.9)'; g.lineWidth = 3; g.lineCap = 'round';
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.beginPath(); g.moveTo(it.x + Math.cos(a) * 16, cy + Math.sin(a) * 16); g.lineTo(it.x + Math.cos(a) * 27, cy + Math.sin(a) * 27); g.stroke(); }
+  }
+  if (it.pattern) {
+    g.save(); g.beginPath(); g.ellipse(it.x, cy, 30, 36, 0, 0, 7); g.clip();
+    for (let row = -3; row <= 3; row++) for (let col = -2; col <= 2; col++) {
+      const px = it.x + col * 17 + (row % 2 ? 8 : 0), py = cy + row * 15;
+      circ(g, px, py, 5.2, (row + col) % 2 ? '#ffe95e' : '#ffffff');
+    }
+    g.restore();
+  }
+}
+
 export function drawPanel(g, scene, side, t) {
   const items = side === 'left' ? scene.left : scene.right;
   drawBackdrop(g, scene.route, scene.seed, t);
@@ -883,6 +919,7 @@ export function drawPanel(g, scene, side, t) {
       g.scale((it.flip < 0 ? -1 : 1) * (it.sx || 1), it.sy || 1);
       g.translate(-it.x, -it.y);
       DRAW[it.type](g, it, scene.route);
+      tellOverlay(g, it);
       g.restore();
     };
     if (it.double) paint(34, -14, 0.92); // painted twice, offset twin
@@ -921,6 +958,8 @@ const CODEX_ICON = {
   faded: ['moon', '#ffedb3', 'moon', 0], tilted: ['sign', '#ffb84d', 'name board', 0],
   lifted: ['sack', '#c9b18c', 'mail sack', 0], doubled: ['lifering', '#ff6b5e', 'life ring', 0],
   stretched: ['passenger', '#2e86ab', 'frog passenger', 6], greyed: ['passenger', '#bc4b8c', 'fox passenger', 2],
+  patterned: ['passenger', '#5e60ce', 'bear passenger', 7], shaped: ['cloud', '#f4f8ff', 'cloud', 0],
+  lit: ['lampPost', '#ffd98a', 'dock lantern', 0], toppled: ['barrel', '#8a5a34', 'barrel', 0],
 };
 export function drawTellExample(g, tell, x, y, after) {
   const [type, c1, label, variant] = CODEX_ICON[tell];
@@ -945,6 +984,7 @@ export function drawTellExample(g, tell, x, y, after) {
     const fit = tell === 'enlarged' || tell === 'stretched' ? 0.72 : type === 'passenger' ? 0.8 : type === 'sign' ? 0.88 : 1.05;
     g.scale((it.flip < 0 ? -1 : 1) * (it.sx || 1) * fit, (it.sy || 1) * fit);
     DRAW[type](g, it, ROUTES[0]);
+    tellOverlay(g, it);
     g.restore();
   };
   if (it.double) paint(30, -12, 0.92);
