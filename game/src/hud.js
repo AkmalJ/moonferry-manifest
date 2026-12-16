@@ -781,21 +781,39 @@ export function drawCodex(g, st) {
   // before/after example drawn by the game's own code and its honest
   // count across all 1,296 misprints.
   drawBackground(g);
+  // v19 ledger header: gold rule + proof pill, so the codex reads as a
+  // stamped manifest ledger, not a plain grid of boxes.
   text(g, 'THE TELL CODEX', 34, 38, 38, GOLD);
   text(g, '20 KINDS OF MISPRINT', 1246, 34, 24, '#fff8e6', 'right');
   const caught = TELLS.filter(t => st.diffs.some(d => d.tell === t.id && st.found.has(d.id))).length;
   text(g, `each entry: the departure manifest, then the arrival lie — ${caught} of 20 kinds caught this crossing · counts across all ${TOTAL_MISPRINTS} misprints`, 34, 70, 15.5, '#cdd8ff', 'left', 'normal');
   text(g, 'click or ESC to return', 1246, 66, 14, '#ffb3c7', 'right', 'normal');
+  g.strokeStyle = 'rgba(255,184,77,0.85)'; g.lineWidth = 2.6; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(34, 82); g.lineTo(1246, 82); g.stroke();
+  g.fillStyle = '#ffb84d'; g.beginPath(); g.arc(640, 82, 5, 0, 7); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke();
   const x0 = 20, y0 = 92, cw = 240, ch = 134, gap = 10;
   TELLS.forEach((t, i) => {
     const x = x0 + (i % 5) * (cw + gap), y = y0 + Math.floor(i / 5) * (ch + 10);
     const n = TELL_COUNTS[t.id];
     const seen = st.diffs.some(d => d.tell === t.id && st.found.has(d.id));
-    g.fillStyle = seen ? 'rgba(255,238,194,0.10)' : 'rgba(255,255,255,0.045)';
-    rr(g, x, y, cw, ch, 12); g.fill();
-    g.strokeStyle = t.color; g.lineWidth = 2; rr(g, x, y, cw, ch, 12); g.stroke();
-    text(g, `${i + 1} · ${t.label}`, x + 12, y + 20, 16, '#fff8e6');
-    text(g, `×${n}`, x + cw - 12, y + 20, 16.5, t.color, 'right');
+    // v19 card depth: offset shadow, gradient ledger plate, accent
+    // spine, count pill with a proportional bar, caught stamp.
+    g.fillStyle = 'rgba(3,5,22,0.55)'; rr(g, x + 3, y + 4, cw, ch, 12); g.fill();
+    const cardGrad = g.createLinearGradient(x, y, x, y + ch);
+    cardGrad.addColorStop(0, seen ? 'rgba(74,58,34,0.96)' : 'rgba(30,38,84,0.96)');
+    cardGrad.addColorStop(1, seen ? 'rgba(42,34,40,0.96)' : 'rgba(16,22,56,0.96)');
+    g.fillStyle = cardGrad; rr(g, x, y, cw, ch, 12); g.fill();
+    g.strokeStyle = t.color; g.lineWidth = 2.2; rr(g, x, y, cw, ch, 12); g.stroke();
+    g.strokeStyle = 'rgba(255,238,194,0.28)'; g.lineWidth = 1.1; rr(g, x + 4, y + 4, cw - 8, ch - 8, 9); g.stroke();
+    g.fillStyle = t.color; rr(g, x, y + 12, 5, ch - 24, 2.5); g.fill();
+    text(g, `${i + 1} · ${t.label}`, x + 14, y + 20, 16, '#fff8e6');
+    // count pill: honest total + bar scaled to the largest kind (144)
+    g.fillStyle = 'rgba(8,12,38,0.92)'; rr(g, x + cw - 58, y + 8, 48, 24, 12); g.fill();
+    g.strokeStyle = t.color; g.lineWidth = 1.6; rr(g, x + cw - 58, y + 8, 48, 24, 12); g.stroke();
+    text(g, `×${n}`, x + cw - 34, y + 17, 15, t.color, 'center');
+    g.fillStyle = 'rgba(255,255,255,0.18)'; rr(g, x + cw - 52, y + 26, 36, 3.4, 1.7); g.fill();
+    g.fillStyle = t.color; rr(g, x + cw - 52, y + 26, Math.max(4, 36 * Math.sqrt(n / 144)), 3.4, 1.7); g.fill();
     // before / after cells on manifest paper
     for (const side of [0, 1]) {
       const cx = x + 10 + side * 112;
@@ -817,7 +835,7 @@ export function drawCodex(g, st) {
       for (let wv = 0; wv < 3; wv++) { g.beginPath(); g.arc(cx + 18 + wv * 34 + (i % 3) * 5, y + 96, 9, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
       g.fillStyle = '#ffd98a';
       for (let ln = 0; ln < 3; ln++) { g.beginPath(); g.arc(cx + 14 + ln * 38 + (i % 4) * 4, y + 92, 3, 0, 7); g.fill(); }
-      drawTellExample(g, t.id, cx + 52, y + 69, side === 1);
+      drawTellExample(g, t.id, cx + 52, y + 72, side === 1);
       g.restore();
       if (side === 1) {
         g.strokeStyle = '#f2134d'; g.lineWidth = 3.4;
@@ -826,9 +844,21 @@ export function drawCodex(g, st) {
         g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
         text(g, String(i + 1), cx + 74, y + 47.6, 11, '#fff', 'center');
       }
+      // v19 cell labels drawn last: departure vs arrival reads without
+      // the subtitle, and the arrival ring never clips the word.
+      g.fillStyle = side ? 'rgba(140,47,57,0.96)' : 'rgba(20,70,60,0.96)';
+      rr(g, cx + 5, y + 38, side ? 52 : 66, 15, 7.5); g.fill();
+      g.strokeStyle = 'rgba(255,238,194,0.8)'; g.lineWidth = 1.1; rr(g, cx + 5, y + 38, side ? 52 : 66, 15, 7.5); g.stroke();
+      text(g, side ? 'ARRIVAL' : 'DEPARTURE', cx + 5 + (side ? 26 : 33), y + 45.8, 8.5, '#fff8e6', 'center');
     }
-    text(g, '›', x + cw / 2, y + 70, 24, GOLD, 'center');
-    text(g, phraseFor(t.id, CODEX_LABEL[t.id]), x + cw / 2, y + 121, 14, '#ffeec2', 'center', 'normal');
+    // arrow medallion between the two manifests
+    g.beginPath(); g.arc(x + cw / 2, y + 69, 13, 0, 7);
+    g.fillStyle = '#ffb84d'; g.fill(); g.strokeStyle = INK; g.lineWidth = 2.2; g.stroke();
+    text(g, '›', x + cw / 2 + 1, y + 69.5, 20, INK, 'center');
+    // phrase plate: the teaching line sits on its own ledger strip
+    g.fillStyle = 'rgba(8,12,38,0.88)'; rr(g, x + 12, y + 109, cw - 24, 20, 10); g.fill();
+    g.strokeStyle = 'rgba(255,214,140,0.5)'; g.lineWidth = 1.2; rr(g, x + 12, y + 109, cw - 24, 20, 10); g.stroke();
+    text(g, phraseFor(t.id, CODEX_LABEL[t.id]), x + cw / 2, y + 119.5, 13.5, '#ffeec2', 'center', 'normal');
   });
   text(g, `20 kinds · ${TOTAL_MISPRINTS.toLocaleString('en-US')} misprints · 72 crossings · 6 ferrymen — every count above is generated, not claimed`, 640, 688, 15, GOLD, 'center');
 }

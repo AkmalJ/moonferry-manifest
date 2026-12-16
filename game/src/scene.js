@@ -342,6 +342,95 @@ export function drawBackdrop(g, route, seed, t) {
     for (let wy = 0; wy < 2; wy++) for (let wx = 0; wx < 3; wx++)
       if (r() > 0.35) g.fillRect(x + 5 + wx * (w / 3), 340 - h + 6 + wy * 11, 5, 6);
   }
+  // v19 route set-pieces on both banks: crisp silhouettes with lit
+  // details, so each route has its own place, not only its own palette.
+  // Backdrop only (identical on both manifests), edges only (cast clear).
+  {
+    const sr = rng(seed * 29 + 8), base = 342;
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    const bankHouse = (x, w, h, roof, wall) => {
+      g.fillStyle = wall; g.strokeStyle = 'rgba(5,8,30,0.9)'; g.lineWidth = 2.2;
+      g.fillRect(x, base - h, w, h); g.strokeRect(x, base - h, w, h);
+      g.fillStyle = roof; g.beginPath();
+      g.moveTo(x - 5, base - h); g.lineTo(x + w / 2, base - h - 20); g.lineTo(x + w + 5, base - h);
+      g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#ffd98a';
+      for (let wy = 0; wy < 2; wy++) for (let wx = 0; wx < 3; wx++)
+        if (sr() > 0.28) g.fillRect(x + 7 + wx * (w / 3), base - h + 9 + wy * 17, 6, 8);
+    };
+    if (route.landmark === 'lighthouse') { // harbour warehouses + chimneys
+      bankHouse(4, 72, 88, '#8c3b34', 'rgba(24,30,66,0.96)');
+      bankHouse(524, 72, 96, '#31517d', 'rgba(20,26,60,0.96)');
+      g.fillStyle = '#241a30';
+      g.fillRect(58, base - 140, 13, 48); g.fillRect(532, base - 148, 13, 48);
+      for (const cx of [64, 538]) for (let i = 0; i < 3; i++) {
+        g.fillStyle = `rgba(240,240,250,${0.62 - i * 0.14})`;
+        g.strokeStyle = 'rgba(180,196,230,0.65)'; g.lineWidth = 1.8;
+        g.beginPath(); g.arc(cx + i * 9, base - 154 - i * 15, 8 + i * 3.4, 0, 7); g.fill(); g.stroke();
+      }
+    } else if (route.landmark === 'windmill') { // marsh stilt huts + reed fans
+      for (const x of [18, 512]) {
+        g.strokeStyle = '#3a2418'; g.lineWidth = 5;
+        for (const dx of [8, 34, 60]) { g.beginPath(); g.moveTo(x + dx, base); g.lineTo(x + dx, base - 34); g.stroke(); }
+        bankHouse(x, 70, 68, '#a86a35', 'rgba(54,30,38,0.96)');
+      }
+      g.strokeStyle = '#c98a4a'; g.lineWidth = 3.4;
+      for (const bx of [4, 492]) for (let i = 0; i < 12; i++) {
+        const x = bx + i * 9, h = 48 + ((i * 29) % 42);
+        g.beginPath(); g.moveTo(x, base); g.quadraticCurveTo(x + 8, base - h * 0.62, x + 18, base - h); g.stroke();
+        g.fillStyle = '#7a4a2e'; g.beginPath(); g.ellipse(x + 18, base - h, 3.4, 8, 0.35, 0, 7); g.fill();
+      }
+    } else if (route.landmark === 'dome') { // glacier peaks + ice shards
+      for (const [x, w, h] of [[-18, 150, 118], [468, 154, 132], [86, 76, 72], [438, 72, 66]]) {
+        const ig = g.createLinearGradient(x, base - h, x + w, base);
+        ig.addColorStop(0, '#f2fbff'); ig.addColorStop(0.55, '#a8d4ee'); ig.addColorStop(1, '#527fa8');
+        g.fillStyle = ig; g.strokeStyle = 'rgba(8,22,52,0.85)'; g.lineWidth = 2.4;
+        g.beginPath(); g.moveTo(x, base); g.lineTo(x + w * 0.38, base - h);
+        g.lineTo(x + w * 0.58, base - h * 0.58); g.lineTo(x + w * 0.76, base - h * 0.82);
+        g.lineTo(x + w, base); g.closePath(); g.fill(); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2.2;
+        g.beginPath(); g.moveTo(x + w * 0.38, base - h); g.lineTo(x + w * 0.48, base - 12); g.stroke();
+      }
+    } else if (route.landmark === 'bridge') { // canal gabled townhouses
+      bankHouse(2, 54, 98, '#7d3158', 'rgba(18,48,42,0.96)');
+      bankHouse(58, 48, 76, '#b96a1e', 'rgba(24,58,48,0.96)');
+      bankHouse(494, 48, 80, '#31517d', 'rgba(18,48,42,0.96)');
+      bankHouse(544, 54, 104, '#8c2f39', 'rgba(24,58,48,0.96)');
+      g.strokeStyle = 'rgba(150,235,175,0.72)'; g.lineWidth = 3;
+      for (const bx of [112, 486]) for (let i = 0; i < 7; i++) {
+        const x = bx + (i - 3) * 7;
+        g.beginPath(); g.moveTo(x, base - 112); g.quadraticCurveTo(x + 10, base - 62, x + 2, base - 18); g.stroke();
+      }
+    } else if (route.landmark === 'pagoda') { // rosewater torii + cherry tree
+      g.fillStyle = '#a63d5c'; g.strokeStyle = 'rgba(40,8,28,0.9)'; g.lineWidth = 2.4;
+      g.fillRect(18, base - 132, 13, 132); g.fillRect(82, base - 132, 13, 132);
+      g.beginPath(); g.moveTo(2, base - 140); g.quadraticCurveTo(56, base - 158, 110, base - 140);
+      g.lineTo(104, base - 124); g.quadraticCurveTo(56, base - 138, 8, base - 124); g.closePath(); g.fill(); g.stroke();
+      g.fillRect(12, base - 98, 88, 10); g.strokeRect(12, base - 98, 88, 10);
+      g.strokeStyle = '#3a2030'; g.lineWidth = 9;
+      g.beginPath(); g.moveTo(552, base); g.quadraticCurveTo(540, base - 58, 516, base - 88); g.stroke();
+      g.beginPath(); g.moveTo(548, base - 48); g.quadraticCurveTo(568, base - 76, 590, base - 84); g.stroke();
+      for (const [x, y, rad] of [[512, base - 104, 34], [552, base - 124, 40], [590, base - 98, 30]]) {
+        g.fillStyle = '#f2a7c3'; g.strokeStyle = 'rgba(90,24,58,0.75)'; g.lineWidth = 2.2;
+        g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); g.stroke();
+        g.fillStyle = 'rgba(255,240,246,0.85)';
+        for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(x - rad / 2 + sr() * rad, y - rad / 2 + sr() * rad, 3.2, 0, 7); g.fill(); }
+      }
+    } else { // starfall crystal groves + comet observatory
+      for (const [x, h] of [[18, 104], [58, 70], [96, 48], [492, 58], [528, 112], [566, 76]]) {
+        const cg3 = g.createLinearGradient(x, base - h, x + 30, base);
+        cg3.addColorStop(0, '#e6dcff'); cg3.addColorStop(0.55, '#9b7bff'); cg3.addColorStop(1, '#46308f');
+        g.fillStyle = cg3; g.strokeStyle = 'rgba(18,10,52,0.9)'; g.lineWidth = 2.3;
+        g.beginPath(); g.moveTo(x, base); g.lineTo(x + 15, base - h); g.lineTo(x + 31, base); g.closePath(); g.fill(); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,0.92)'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(x + 15, base - h); g.lineTo(x + 17, base - 8); g.stroke();
+      }
+      g.strokeStyle = '#ffe95e'; g.lineWidth = 3;
+      g.beginPath(); g.arc(112, base - 118, 22, Math.PI * 0.15, Math.PI * 1.45); g.stroke();
+      circ(g, 112, base - 118, 5, '#ffe95e', false);
+    }
+    g.restore();
+  }
   // v16: lit-window reflection columns under the shoreline village and
   // a snow-lit crest on the far ridge — far bank gains its own depth.
   g.strokeStyle = 'rgba(234,247,255,0.42)'; g.lineWidth = 3.2; g.lineCap = 'round';
@@ -509,6 +598,58 @@ export function drawBackdrop(g, route, seed, t) {
     }
   }
   g.restore();
+  // v19 route water motifs: crisp nearest-layer shapes at the banks,
+  // never a soft overlay, so route identity survives at screenshot size.
+  {
+    const wr = rng(seed * 31 + 4);
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    if (route.landmark === 'dome') {
+      for (const [x, y, w] of [[34, 448, 92], [452, 462, 104], [96, 496, 70], [404, 502, 76]]) {
+        g.fillStyle = '#dff3ff'; g.strokeStyle = 'rgba(10,34,66,0.85)'; g.lineWidth = 2.4;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + w * 0.28, y - 17); g.lineTo(x + w * 0.66, y - 11);
+        g.lineTo(x + w, y + 4); g.lineTo(x + w * 0.72, y + 14); g.lineTo(x + w * 0.24, y + 13);
+        g.closePath(); g.fill(); g.stroke();
+        g.strokeStyle = 'rgba(90,150,205,0.8)'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(x + w * 0.28, y - 17); g.lineTo(x + w * 0.46, y + 11); g.stroke();
+      }
+    } else if (route.landmark === 'windmill') {
+      for (let i = 0; i < 10; i++) {
+        const x = i < 5 ? 28 + wr() * 118 : 452 + wr() * 118, y = 430 + wr() * 72;
+        g.fillStyle = '#3f8f5f'; g.strokeStyle = 'rgba(8,40,26,0.85)'; g.lineWidth = 2;
+        g.beginPath(); g.ellipse(x, y, 20, 8, 0, 0.45, 6.55); g.fill(); g.stroke();
+        if (i % 3 === 0) { g.fillStyle = '#ffb3c7'; g.beginPath(); g.arc(x + 5, y - 6, 5.4, 0, 7); g.fill(); }
+      }
+    } else if (route.landmark === 'pagoda') {
+      for (let i = 0; i < 26; i++) {
+        const x = wr() * PW, y = 404 + wr() * 104;
+        if (x > 150 && x < 450 && y < 438) continue;
+        g.save(); g.translate(x, y); g.rotate(wr() * 3);
+        g.fillStyle = i % 3 ? '#ffb3c7' : '#fff0f5'; g.strokeStyle = 'rgba(120,34,72,0.65)'; g.lineWidth = 1.4;
+        g.beginPath(); g.ellipse(0, 0, 8, 4, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+      }
+    } else if (route.landmark === 'bridge') {
+      for (const x of [42, 82, 122, 478, 518, 558]) {
+        g.strokeStyle = 'rgba(255,217,138,0.72)'; g.lineWidth = 3;
+        for (let i = 0; i < 5; i++) {
+          const y = 386 + i * 24, len = 20 - i * 2;
+          g.beginPath(); g.moveTo(x - len / 2, y); g.lineTo(x + len / 2, y); g.stroke();
+        }
+      }
+    } else if (route.landmark === 'lighthouse') {
+      g.strokeStyle = 'rgba(255,214,140,0.78)'; g.lineWidth = 3;
+      for (const [x, y] of [[58, 452], [104, 486], [496, 486], [542, 452]]) {
+        g.beginPath(); g.arc(x, y, 13, 0, 7); g.stroke();
+        g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x, y + 18); g.moveTo(x - 10, y + 8); g.lineTo(x + 10, y + 8); g.stroke();
+      }
+    } else {
+      for (const [x, y, h] of [[48, 492, 54], [92, 504, 38], [486, 504, 42], [532, 492, 60]]) {
+        g.fillStyle = 'rgba(155,123,255,0.88)'; g.strokeStyle = 'rgba(24,14,70,0.9)'; g.lineWidth = 2.2;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + 14, y - h); g.lineTo(x + 29, y); g.closePath(); g.fill(); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.moveTo(x + 14, y - h); g.lineTo(x + 16, y - 6); g.stroke();
+      }
+    }
+    g.restore();
+  }
   // foreground dock corners: nearest depth layer framing the water
   for (const side of [0, 1]) {
     const x0 = side ? PW - 118 : 0;
@@ -995,6 +1136,55 @@ const DRAW = {
     const cheek = g.createRadialGradient(x - 10 * s, hy + 4 * s, 1, x - 10 * s, hy + 4 * s, 11 * s);
     cheek.addColorStop(0, 'rgba(255,214,150,0.18)'); cheek.addColorStop(1, 'rgba(255,214,150,0)');
     g.fillStyle = cheek; g.beginPath(); g.arc(x - 10 * s, hy + 4 * s, 11 * s, 0, 7); g.fill();
+    // v19 painted cast planes: opaque side plane, shoulder caps, hem
+    // trim and short directional brush marks. Crisp shapes, no overlay
+    // wash, so volume rises without bringing back the v16 blur.
+    g.save();
+    g.beginPath(); g.moveTo(x - 18.5 * s, base); g.quadraticCurveTo(x - 17 * s, base - 44 * s, x - 9 * s, base - 52 * s);
+    g.lineTo(x + 9 * s, base - 52 * s); g.quadraticCurveTo(x + 17 * s, base - 44 * s, x + 18.5 * s, base); g.closePath(); g.clip();
+    g.fillStyle = 'rgba(8,10,40,0.24)';
+    g.beginPath(); g.moveTo(x + 7 * s, base - 52 * s); g.lineTo(x + 17 * s, base - 44 * s);
+    g.lineTo(x + 18.5 * s, base); g.lineTo(x + 9 * s, base); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,246,214,0.20)';
+    g.beginPath(); g.moveTo(x - 17 * s, base - 44 * s); g.lineTo(x - 9 * s, base - 52 * s);
+    g.lineTo(x - 5 * s, base - 52 * s); g.lineTo(x - 11 * s, base); g.lineTo(x - 18.5 * s, base); g.closePath(); g.fill();
+    g.lineCap = 'round';
+    for (let i = 0; i < 12; i++) {
+      const bx = x + (-14 + ((i * 11 + it.variant * 5) % 28)) * s;
+      const by = base - (8 + ((i * 17 + it.variant * 7) % 40)) * s;
+      g.strokeStyle = i % 2 ? 'rgba(255,246,214,0.30)' : 'rgba(8,10,40,0.30)';
+      g.lineWidth = 1.9 * s;
+      g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + 5.5 * s, by - 3.2 * s); g.stroke();
+    }
+    g.restore();
+    // shoulder caps + sleeve cuffs + hem trim (tailored silhouette)
+    for (const d of [-1, 1]) {
+      g.fillStyle = shade(it.c1, d < 0 ? 42 : -18); g.strokeStyle = OUT; g.lineWidth = 2 * s;
+      g.beginPath(); g.ellipse(x + d * 13.5 * s, base - 45 * s, 7.4 * s, 5.2 * s, d * 0.45, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#ffeec2';
+      g.beginPath(); g.ellipse(x + d * 13.8 * s, base - (d < 0 ? 15 : 19) * s, 5.2 * s, 3.4 * s, d * 0.5, 0, 7); g.fill(); g.stroke();
+    }
+    g.strokeStyle = shade(it.c1, 58); g.lineWidth = 3 * s; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x - 17.5 * s, base - 3.4 * s); g.quadraticCurveTo(x, base - 0.8 * s, x + 17.5 * s, base - 3.4 * s); g.stroke();
+    // neck shadow + species markings, kept clear of the eyes
+    g.fillStyle = 'rgba(8,10,40,0.30)';
+    g.beginPath(); g.ellipse(x, hy + 14.5 * s, 8.6 * s, 3.6 * s, 0, 0, Math.PI); g.fill();
+    g.strokeStyle = 'rgba(8,10,40,0.55)'; g.lineWidth = 1.7 * s; g.lineCap = 'round';
+    if (v === 1) { // owl brow chevrons
+      for (const d of [-1, 1]) { g.beginPath(); g.moveTo(x + d * 2 * s, hy - 10 * s); g.lineTo(x + d * 8 * s, hy - 13 * s); g.stroke(); }
+    } else if (v === 2 || v === 4) { // fox/cat forehead stripes
+      for (const dx of [-6, 0, 6]) { g.beginPath(); g.moveTo(x + dx * s, hy - 13 * s); g.lineTo(x + dx * 0.82 * s, hy - 8 * s); g.stroke(); }
+    } else if (v === 6) { // frog back spots
+      g.fillStyle = 'rgba(30,92,51,0.72)';
+      for (const [dx, dy] of [[-11, -2], [11, -2], [-7, 9], [7, 9]]) { g.beginPath(); g.arc(x + dx * s, hy + dy * s, 2 * s, 0, 7); g.fill(); }
+    } else if (v === 7) { // bear muzzle line
+      g.beginPath(); g.moveTo(x, hy + 6.4 * s); g.lineTo(x, hy + 9.4 * s); g.stroke();
+    } else { // human ears + nose bridge
+      circ(g, x - 13.4 * s, hy + 1 * s, 3.2 * s, it.c2);
+      circ(g, x + 13.4 * s, hy + 1 * s, 3.2 * s, it.c2);
+      g.strokeStyle = 'rgba(122,74,53,0.78)';
+      g.beginPath(); g.moveTo(x, hy + 1.5 * s); g.lineTo(x - 1.6 * s, hy + 5 * s); g.lineTo(x + 1.4 * s, hy + 5.4 * s); g.stroke();
+    }
   },
   cat(g, it) {
     const x = it.x, y = it.y;
@@ -1366,7 +1556,7 @@ export function drawTellExample(g, tell, x, y, after) {
   // anchor each icon type so it sits centred in its codex cell
   const anchorY = { passenger: 44, lampPost: 36, crate: 24, flag: 4, bulbs: 24, fish: 0, buoy: 8, umbrella: 16, cat: 26, barrel: 24, moon: 0, sign: 0, sack: 36, lifering: 0 }[type] || 0;
   if (type === 'bulbs') { // lantern string is drawn at panel coords: recentre
-    g.save(); g.translate(x, y); g.scale(0.55, 0.55); g.translate(0, -2);
+    g.save(); g.translate(x, y); g.scale(0.5, 0.5); g.translate(0, -2);
     if (after) applyTell(it, tell, 1);
     if (!it.hidden) DRAW.bulbs(g, it, ROUTES[0]);
     g.restore(); return label;
@@ -1380,7 +1570,12 @@ export function drawTellExample(g, tell, x, y, after) {
     if (it.grey) g.filter = 'grayscale(1)';
     g.translate(x + (it.dx || 0) + ox, y + anchorY + (it.dy || 0) + oy);
     if (it.rot) g.rotate(it.rot);
-    const fit = tell === 'enlarged' || tell === 'stretched' ? 0.72 : type === 'passenger' ? 0.8 : type === 'sign' ? 0.88 : 1.05;
+    // v19: fit every proof icon inside its cell — sign/cloud/moon used
+    // to clip at the cell edges and read as blur, not as the tell.
+    const fit = tell === 'enlarged' || tell === 'stretched' ? 0.72
+      : type === 'passenger' ? 0.8 : type === 'sign' ? 0.68
+      : type === 'cloud' ? 0.76 : type === 'moon' ? 0.82
+      : type === 'umbrella' ? 0.9 : 1.05;
     g.scale((it.flip < 0 ? -1 : 1) * (it.sx || 1) * fit, (it.sy || 1) * fit);
     DRAW[type](g, it, ROUTES[0]);
     tellOverlay(g, it);
