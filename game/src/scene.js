@@ -16,13 +16,15 @@ function buildItems(crossing) {
   const add = (type, x, y, o = {}) => items.push({ id: items.length, type, x, y, s: o.s || 1, c1: o.c1 || '#fff', c2: o.c2 || '#333', label: o.label || type, n: o.n || 0, flip: 1, rot: 0, hidden: false, dx: 0, variant: o.variant || 0, slot: o.slot !== false });
   const J = a => (r() - 0.5) * a;
 
-  // Sky cast
-  add('moon', 78 + J(20), 74 + J(14), { s: 1, label: 'moon', c1: '#ffedb3', variant: crossing.leg % 4 });
-  add('cloud', 210 + J(30), 58, { s: 1.1, label: 'cloud', c1: '#f4f8ff' });
-  add('cloud', 420 + J(30), 44, { s: 0.85, label: 'cloud', c1: '#f4f8ff' });
-  add('cloud', 520 + J(24), 108, { s: 0.7, label: 'cloud', c1: '#f4f8ff' });
-  for (let i = 0; i < 3; i++) add('bird', 250 + i * 96 + J(26), 118 + (i % 2) * 34 + J(10), { label: 'gull', c1: '#dfe9ff' });
-  add('landmark', 516, 300, { label: route.landmark + ' lamp', variant: crossing.route, c1: '#ffe95e',});
+  // Sky cast — composition genuinely changes per route: moon bank,
+  // landmark bank and cloud field alternate, not a recolour.
+  const flipBank = crossing.route % 2 === 1;
+  add('moon', (flipBank ? 512 : 78) + J(18), 70 + (crossing.route % 3) * 9 + J(10), { s: 1, label: 'moon', c1: '#ffedb3', variant: crossing.leg % 4 });
+  add('cloud', (flipBank ? 120 : 210) + J(28), 54 + (crossing.route % 3) * 8, { s: 1.1, label: 'cloud', c1: '#f4f8ff' });
+  add('cloud', (flipBank ? 300 : 420) + J(28), 42, { s: 0.85, label: 'cloud', c1: '#f4f8ff' });
+  add('cloud', (flipBank ? 64 : 520) + J(20), 116, { s: 0.68, label: 'cloud', c1: '#f4f8ff' });
+  for (let i = 0; i < 3; i++) add('bird', 220 + i * 92 + J(26), 112 + ((i + crossing.route) % 2) * 36 + J(10), { label: 'gull', c1: '#dfe9ff' });
+  add('landmark', flipBank ? 82 : 516, 300, { label: route.landmark + ' lamp', variant: crossing.route, c1: '#ffe95e',});
   add('shooting', 330 + J(60), 86, { label: 'shooting star', c1: '#fff6c9' });
 
   // Ferry structure
@@ -41,15 +43,17 @@ function buildItems(crossing) {
   // Passenger cast on deck (8) — hats, ears, scarves, species variety
   const species = ['human', 'owl', 'fox', 'human', 'cat', 'human', 'frog', 'bear'];
   for (let i = 0; i < 8; i++) {
-    add('passenger', 168 + i * 38 + J(4), 330, {
-      c1: COATS[(i * 3 + crossing.leg) % COATS.length],
+    const v = (i + crossing.route * 3) % 8; // cast order rotates per route
+    add('passenger', 166 + i * 38.5 + J(4), 330, {
+      c1: COATS[(i * 3 + crossing.leg + crossing.route) % COATS.length],
       c2: SKINS[(i + crossing.route) % SKINS.length],
-      label: species[i] + ' passenger', variant: i, s: 0.92 + (i % 3) * 0.09,
+      label: species[v] + ' passenger', variant: v,
+      s: 0.86 + ((i * 7 + crossing.leg) % 5) * 0.075, // real height variety
     });
   }
-  add('cat', 486, 330, { c1: '#f4a259', label: 'ship cat' });
-  add('umbrella', 206, 268, { c1: '#bc4b8c', label: 'umbrella' });
-  add('telescope', 470, 268, { label: 'telescope', c1: '#c9973f',});
+  add('cat', flipBank ? 112 : 486, 330, { c1: '#f4a259', label: 'ship cat' });
+  add('umbrella', flipBank ? 438 : 206, 268, { c1: route.accent, label: 'umbrella' });
+  add('telescope', flipBank ? 146 : 470, 268, { label: 'telescope', c1: '#c9973f',});
 
   // Cargo
   for (let i = 0; i < 4; i++) add('crate', 92 + (i % 2) * 44, 330 - Math.floor(i / 2) * 40, { c1: ['#b07d4f', '#96683e', '#c08d57', '#8a5a34'][i], label: 'cargo crate' });
@@ -65,9 +69,9 @@ function buildItems(crossing) {
   add('fish', 420 + J(40), 486, { c1: '#ffb3c7', label: 'jumping fish', s: 0.8 });
   add('reeds', 36, 500, { label: 'reeds', c1: '#2f7d5a',});
   add('reeds', 564, 500, { label: 'reeds', c1: '#2f7d5a',});
-  add('reflection', 78, 392, { label: 'moon reflection', c1: '#ffeec2' });
+  add('reflection', flipBank ? 512 : 78, 392, { label: 'moon reflection', c1: '#ffeec2' });
   add('bunting', 300, 118, { label: 'bunting flags', n: 8, c1: '#ff5d8f' });
-  add('starCluster', 452, 62, { label: 'bright stars', n: 5, c1: '#fff8d6' });
+  add('starCluster', flipBank ? 150 : 452, 62, { label: 'bright stars', n: 5, c1: '#fff8d6' });
   add('deckLamps', 300, 322, { label: 'deck lanterns', n: 4, c1: '#ffd98a' });
   // Non-slot depth dressing: foreground/background cast that fills sky,
   // deck edges and water without ever becoming a difference.
@@ -237,6 +241,71 @@ export function drawBackdrop(g, route, seed, t) {
     g.beginPath(); g.ellipse(x, y, 15, 6, 0, 0.4, 6.6); g.fill();
     if (i % 3 === 0) { g.fillStyle = '#ffb3c7'; g.beginPath(); g.arc(x + 4, y - 4, 4.4, 0, 7); g.fill(); }
   }
+  // route set-piece foreground: each route gets its own nearest layer,
+  // so panels differ in layout, not just palette.
+  const fr = rng(seed * 11 + 3);
+  g.save();
+  if (route.landmark === 'lighthouse') { // harbour: mooring posts + crates + rope
+    for (const x of [26, 566]) {
+      g.fillStyle = '#241a30'; g.fillRect(x, 428, 15, 92);
+      g.beginPath(); g.arc(x + 7, 426, 11, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,214,140,0.65)'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(x + 7, 440); g.quadraticCurveTo(x + (x < 300 ? 66 : -66), 472, x + (x < 300 ? 118 : -118), 452); g.stroke();
+    }
+  } else if (route.landmark === 'windmill') { // marsh: reed banks + fireflies
+    for (const bx of [8, 512]) for (let i = 0; i < 16; i++) {
+      const x = bx + fr() * 80, h = 54 + fr() * 66;
+      g.strokeStyle = i % 3 ? '#7a4a2e' : '#a86a35'; g.lineWidth = 3.6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, PH); g.quadraticCurveTo(x + 8, PH - h * 0.6, x + 16, PH - h); g.stroke();
+    }
+    for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(255,226,120,0.9)'; g.beginPath(); g.arc(fr() * PW, 330 + fr() * 150, 2.4, 0, 7); g.fill(); }
+  } else if (route.landmark === 'dome') { // glacier: icebergs with lit facets
+    for (const [x, w, h] of [[-16, 150, 74], [470, 160, 88], [210, 92, 40]]) {
+      const ig = g.createLinearGradient(x, PH - h, x + w, PH);
+      ig.addColorStop(0, '#eaf7ff'); ig.addColorStop(0.55, '#a8d4ee'); ig.addColorStop(1, '#5e93bd');
+      g.fillStyle = ig; g.strokeStyle = 'rgba(10,20,50,0.75)'; g.lineWidth = 2.4;
+      g.beginPath(); g.moveTo(x, PH); g.lineTo(x + w * 0.3, PH - h); g.lineTo(x + w * 0.58, PH - h * 0.62);
+      g.lineTo(x + w * 0.78, PH - h * 0.86); g.lineTo(x + w, PH); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(x + w * 0.3, PH - h); g.lineTo(x + w * 0.44, PH - 8); g.stroke();
+    }
+  } else if (route.landmark === 'bridge') { // canal: foreground arch + willow curtains
+    g.strokeStyle = 'rgba(6,24,20,0.92)'; g.lineWidth = 26;
+    g.beginPath(); g.arc(300, 560, 330, Math.PI * 1.22, Math.PI * 1.78); g.stroke();
+    g.strokeStyle = 'rgba(120,220,160,0.5)'; g.lineWidth = 3;
+    for (let i = 0; i < 22; i++) {
+      const x = i < 11 ? fr() * 92 : PW - fr() * 92, h = 70 + fr() * 90;
+      g.beginPath(); g.moveTo(x, 330); g.quadraticCurveTo(x + 12, 330 + h * 0.6, x + 4, 330 + h); g.stroke();
+    }
+  } else if (route.landmark === 'pagoda') { // rosewater: bamboo + drifting petals
+    for (const bx of [16, 552]) for (let i = 0; i < 5; i++) {
+      const x = bx + i * 10;
+      g.strokeStyle = '#3f7d4e'; g.lineWidth = 6;
+      g.beginPath(); g.moveTo(x, PH); g.lineTo(x + (i - 2) * 5, 356); g.stroke();
+      g.strokeStyle = 'rgba(20,60,34,0.9)'; g.lineWidth = 2;
+      for (let y = 392; y < PH; y += 34) { g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + 4, y); g.stroke(); }
+    }
+    for (let i = 0; i < 30; i++) {
+      g.save(); g.translate(fr() * PW, 320 + fr() * 180); g.rotate(fr() * 3);
+      g.fillStyle = 'rgba(255,179,199,0.85)'; g.beginPath(); g.ellipse(0, 0, 6, 3.4, 0, 0, 7); g.fill(); g.restore();
+    }
+  } else { // starfall: crystals + meteor streaks
+    for (const [x, h] of [[36, 86], [78, 54], [522, 96], [566, 60]]) {
+      const cg2 = g.createLinearGradient(x, PH - h, x + 26, PH);
+      cg2.addColorStop(0, '#c9b8ff'); cg2.addColorStop(1, '#5a3fae');
+      g.fillStyle = cg2; g.strokeStyle = 'rgba(16,10,48,0.85)'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(x, PH); g.lineTo(x + 13, PH - h); g.lineTo(x + 27, PH); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.moveTo(x + 13, PH - h); g.lineTo(x + 15, PH - 6); g.stroke();
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = 90 + fr() * 420, y = 40 + fr() * 130;
+      const mg2 = g.createLinearGradient(x - 64, y - 24, x, y);
+      mg2.addColorStop(0, 'rgba(255,255,255,0)'); mg2.addColorStop(1, 'rgba(255,246,201,0.95)');
+      g.strokeStyle = mg2; g.lineWidth = 3; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x - 64, y - 24); g.lineTo(x, y); g.stroke();
+    }
+  }
+  g.restore();
   // foreground dock corners: nearest depth layer framing the water
   for (const side of [0, 1]) {
     const x0 = side ? PW - 118 : 0;
@@ -257,9 +326,31 @@ function drawFerryHull(g, route) {
   grad.addColorStop(0, route.hull); grad.addColorStop(1, '#2c1a20');
   g.fillStyle = grad; g.strokeStyle = OUT; g.lineWidth = 3;
   g.beginPath(); g.moveTo(58, 330); g.lineTo(542, 330); g.lineTo(500, 396); g.quadraticCurveTo(300, 414, 100, 396); g.closePath(); g.fill(); g.stroke();
+  // volumetric hull: lit bow face, shaded stern, plank grain, reflection
+  g.save(); g.beginPath(); g.moveTo(58, 330); g.lineTo(542, 330); g.lineTo(500, 396); g.quadraticCurveTo(300, 414, 100, 396); g.closePath(); g.clip();
+  const side = g.createLinearGradient(58, 0, 542, 0);
+  side.addColorStop(0, 'rgba(255,220,160,0.30)'); side.addColorStop(0.45, 'rgba(255,255,255,0)');
+  side.addColorStop(1, 'rgba(0,0,20,0.42)');
+  g.fillStyle = side; g.fillRect(58, 330, 484, 86);
+  g.strokeStyle = 'rgba(255,214,150,0.20)'; g.lineWidth = 1.6;
+  for (let x = 92; x < 530; x += 34) { g.beginPath(); g.moveTo(x, 336); g.lineTo(x - 8, 402); g.stroke(); }
+  g.restore();
+  g.save(); g.globalAlpha = 0.20; g.fillStyle = route.hull;
+  g.beginPath(); g.moveTo(96, 410); g.lineTo(504, 410); g.lineTo(466, 442); g.quadraticCurveTo(300, 454, 134, 442); g.closePath(); g.fill(); g.restore();
+  g.strokeStyle = 'rgba(255,233,168,0.55)'; g.lineWidth = 2.6;
+  g.beginPath(); g.moveTo(88, 416); g.quadraticCurveTo(300, 430, 512, 416); g.stroke();
   g.fillStyle = route.trim; g.fillRect(58, 330, 484, 9);
+  g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(58, 330, 484, 3);
   g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2;
   for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(84 + i * 6, 352 + i * 10); g.lineTo(516 - i * 6, 352 + i * 10); g.stroke(); }
+  // cabin side face (depth) + deck floor perspective
+  g.fillStyle = '#c9a86a'; g.strokeStyle = OUT; g.lineWidth = 2.6;
+  g.beginPath(); g.moveTo(450, 228); g.lineTo(478, 246); g.lineTo(478, 330); g.lineTo(450, 330); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#ffd98a'; rr(g, 458, 274, 15, 34, 5); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(74,47,29,0.92)';
+  g.beginPath(); g.moveTo(58, 330); g.lineTo(542, 330); g.lineTo(522, 318); g.lineTo(78, 318); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(255,214,150,0.4)'; g.lineWidth = 1.8;
+  for (let x = 104; x < 520; x += 36) { g.beginPath(); g.moveTo(x, 330); g.lineTo(x + 10, 319); g.stroke(); }
   // cabin
   const cg = g.createLinearGradient(0, 218, 0, 330);
   cg.addColorStop(0, '#fdf3d8'); cg.addColorStop(1, '#e8cf9e');
@@ -286,6 +377,13 @@ function drawFerryHull(g, route) {
   // roof
   g.fillStyle = route.roof; g.strokeStyle = OUT; g.lineWidth = 3;
   g.beginPath(); g.moveTo(132, 222); g.quadraticCurveTo(300, 178, 468, 222); g.lineTo(452, 236); g.quadraticCurveTo(300, 198, 148, 236); g.closePath(); g.fill(); g.stroke();
+  g.save(); g.beginPath(); g.moveTo(132, 222); g.quadraticCurveTo(300, 178, 468, 222); g.lineTo(452, 236); g.quadraticCurveTo(300, 198, 148, 236); g.closePath(); g.clip();
+  g.strokeStyle = 'rgba(0,0,30,0.30)'; g.lineWidth = 2.2;
+  for (let x = 150; x < 470; x += 26) { g.beginPath(); g.arc(x, 224 - Math.sin((x - 132) / 336 * Math.PI) * 30, 14, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); }
+  const roofShade = g.createLinearGradient(132, 0, 468, 0);
+  roofShade.addColorStop(0, 'rgba(255,255,255,0.28)'); roofShade.addColorStop(1, 'rgba(0,0,30,0.34)');
+  g.fillStyle = roofShade; g.fillRect(132, 172, 336, 66);
+  g.restore();
   gloss(g, 240, 204, 70, 9);
   // deck rail posts
   g.strokeStyle = 'rgba(20,16,40,0.9)'; g.lineWidth = 3;
@@ -450,6 +548,21 @@ const DRAW = {
     g.fillStyle = grad; g.strokeStyle = OUT; g.lineWidth = 2.4;
     g.beginPath(); g.moveTo(x - 16 * s, base); g.quadraticCurveTo(x - 15 * s, base - 44 * s, x - 8 * s, base - 52 * s);
     g.lineTo(x + 8 * s, base - 52 * s); g.quadraticCurveTo(x + 15 * s, base - 44 * s, x + 16 * s, base); g.closePath(); g.fill(); g.stroke();
+    // coat pattern + belt + buttons + moon rim light (cast depth)
+    g.save(); g.beginPath(); g.moveTo(x - 16 * s, base); g.quadraticCurveTo(x - 15 * s, base - 44 * s, x - 8 * s, base - 52 * s);
+    g.lineTo(x + 8 * s, base - 52 * s); g.quadraticCurveTo(x + 15 * s, base - 44 * s, x + 16 * s, base); g.closePath(); g.clip();
+    if (it.variant % 3 === 0) { g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 3 * s;
+      for (let yy = -46; yy < 0; yy += 11) { g.beginPath(); g.moveTo(x - 17 * s, base + yy * s); g.lineTo(x + 17 * s, base + yy * s); g.stroke(); } }
+    else if (it.variant % 3 === 1) { g.fillStyle = 'rgba(255,255,255,0.45)';
+      for (const [dx, dy] of [[-8, -40], [6, -34], [-4, -22], [9, -12], [-10, -8]]) { g.beginPath(); g.arc(x + dx * s, base + dy * s, 2.4 * s, 0, 7); g.fill(); } }
+    const rim = g.createLinearGradient(x - 16 * s, 0, x + 16 * s, 0);
+    rim.addColorStop(0, 'rgba(255,240,190,0.5)'); rim.addColorStop(0.4, 'rgba(255,255,255,0)'); rim.addColorStop(1, 'rgba(0,0,30,0.38)');
+    g.fillStyle = rim; g.fillRect(x - 17 * s, base - 54 * s, 34 * s, 54 * s);
+    g.restore();
+    g.fillStyle = 'rgba(30,20,40,0.85)'; g.fillRect(x - 14.5 * s, base - 13 * s, 29 * s, 5 * s);
+    g.fillStyle = '#ffd23f'; rr(g, x - 3.4 * s, base - 13.6 * s, 6.8 * s, 6.2 * s, 1.6 * s); g.fill();
+    g.fillStyle = '#ffeec2';
+    for (const yy of [-44, -35, -26]) { g.beginPath(); g.arc(x, base + yy * s, 1.9 * s, 0, 7); g.fill(); }
     // scarf
     g.fillStyle = shade(it.c1, 52); rr(g, x - 10 * s, base - 56 * s, 20 * s, 8 * s, 4 * s); g.fill(); g.stroke();
     g.fillRect(x + 5 * s, base - 50 * s, 6 * s, 15 * s);
@@ -509,6 +622,23 @@ const DRAW = {
       circ(g, x - 5 * s, hy - 1 * s, 2.1 * s, '#1c1c2e', false); circ(g, x + 5 * s, hy - 1 * s, 2.1 * s, '#1c1c2e', false);
       g.strokeStyle = '#7a4a35'; g.lineWidth = 2; g.beginPath(); g.arc(x, hy + 4 * s, 5.4 * s, Math.PI * 0.2, Math.PI * 0.8); g.stroke();
       circ(g, x - 9 * s, hy + 4.4 * s, 3 * s, 'rgba(255,140,140,0.6)', false); circ(g, x + 9 * s, hy + 4.4 * s, 3 * s, 'rgba(255,140,140,0.6)', false);
+      if (v === 0) { // beard + spectacles
+        g.fillStyle = 'rgba(240,240,245,0.92)';
+        g.beginPath(); g.ellipse(x, hy + 10 * s, 9.5 * s, 7.5 * s, 0, 0, Math.PI); g.fill();
+        g.strokeStyle = '#37415e'; g.lineWidth = 1.9 * s;
+        g.beginPath(); g.arc(x - 5 * s, hy - 1 * s, 4.4 * s, 0, 7); g.stroke();
+        g.beginPath(); g.arc(x + 5 * s, hy - 1 * s, 4.4 * s, 0, 7); g.stroke();
+        g.beginPath(); g.moveTo(x - 0.6 * s, hy - 1 * s); g.lineTo(x + 0.6 * s, hy - 1 * s); g.stroke();
+      } else if (v === 3) { // hair buns + earrings
+        circ(g, x - 13 * s, hy - 7 * s, 5.4 * s, '#4a2c20'); circ(g, x + 13 * s, hy - 7 * s, 5.4 * s, '#4a2c20');
+        circ(g, x - 13.4 * s, hy + 4 * s, 2.2 * s, '#ffd23f', false); circ(g, x + 13.4 * s, hy + 4 * s, 2.2 * s, '#ffd23f', false);
+      } else { // freckles + side hair
+        g.fillStyle = 'rgba(122,74,53,0.8)';
+        for (const [dx, dy] of [[-7, 2], [-4.4, 3.4], [4.4, 3.4], [7, 2]]) { g.beginPath(); g.arc(x + dx * s, hy + dy * s, 1 * s, 0, 7); g.fill(); }
+        g.fillStyle = '#2e2018';
+        g.beginPath(); g.ellipse(x - 12.6 * s, hy + 3 * s, 3.6 * s, 8 * s, 0.15, 0, 7); g.fill();
+        g.beginPath(); g.ellipse(x + 12.6 * s, hy + 3 * s, 3.6 * s, 8 * s, -0.15, 0, 7); g.fill();
+      }
       const hat = ['#37415e', '#8c2f39', '#1f6f5b'][v % 3];
       g.fillStyle = hat; g.strokeStyle = OUT; g.lineWidth = 2;
       if (v === 0) { rr(g, x - 15 * s, hy - 13 * s, 30 * s, 6 * s, 3 * s); g.fill(); g.stroke(); rr(g, x - 10 * s, hy - 24 * s, 20 * s, 12 * s, 4 * s); g.fill(); g.stroke(); }
@@ -556,7 +686,14 @@ const DRAW = {
   },
   crate(g, it) {
     shadow(g, it.x, it.y + 3, 26);
-    g.fillStyle = it.c1; rr(g, it.x - 21, it.y - 40, 42, 40, 4); g.fill(); g.strokeStyle = OUT; g.lineWidth = 2.6; g.stroke();
+    // top + side faces: volumetric box, not a flat square
+    g.fillStyle = shade(it.c1, 42); g.strokeStyle = OUT; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(it.x - 21, it.y - 40); g.lineTo(it.x - 13, it.y - 50); g.lineTo(it.x + 29, it.y - 50); g.lineTo(it.x + 21, it.y - 40); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = shade(it.c1, -34);
+    g.beginPath(); g.moveTo(it.x + 21, it.y - 40); g.lineTo(it.x + 29, it.y - 50); g.lineTo(it.x + 29, it.y - 10); g.lineTo(it.x + 21, it.y); g.closePath(); g.fill(); g.stroke();
+    const cg3 = g.createLinearGradient(it.x - 21, 0, it.x + 21, 0);
+    cg3.addColorStop(0, shade(it.c1, 24)); cg3.addColorStop(1, shade(it.c1, -24));
+    g.fillStyle = cg3; rr(g, it.x - 21, it.y - 40, 42, 40, 4); g.fill(); g.strokeStyle = OUT; g.lineWidth = 2.6; g.stroke();
     g.strokeStyle = 'rgba(60,36,16,0.75)'; g.lineWidth = 3;
     g.strokeRect(it.x - 15, it.y - 34, 30, 28);
     g.beginPath(); g.moveTo(it.x - 21, it.y - 40); g.lineTo(it.x + 21, it.y); g.moveTo(it.x + 21, it.y - 40); g.lineTo(it.x - 21, it.y); g.stroke();

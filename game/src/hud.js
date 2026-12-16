@@ -111,17 +111,77 @@ export function drawMarkers(g, st, px) {
 }
 
 export function ferrymanPortrait(g, f, x, y, s) {
-  // bust portrait: coat, head, hat, scarf
+  // detailed bust: gradient coat, shoulders/arms, prop, face character
   g.save(); g.translate(x, y); g.scale(s, s);
-  g.fillStyle = f.coat; g.strokeStyle = INK; g.lineWidth = 2.4;
-  g.beginPath(); g.moveTo(-24, 34); g.quadraticCurveTo(-22, 2, -9, -4); g.lineTo(9, -4); g.quadraticCurveTo(22, 2, 24, 34); g.closePath(); g.fill(); g.stroke();
+  const halo = g.createRadialGradient(0, -6, 4, 0, -6, 42);
+  halo.addColorStop(0, 'rgba(255,233,168,0.35)'); halo.addColorStop(1, 'rgba(255,233,168,0)');
+  g.fillStyle = halo; g.fillRect(-44, -50, 88, 88);
+  const coatGrad = g.createLinearGradient(-24, 0, 24, 0);
+  coatGrad.addColorStop(0, shade(f.coat, 34)); coatGrad.addColorStop(0.55, f.coat); coatGrad.addColorStop(1, shade(f.coat, -42));
+  g.fillStyle = coatGrad; g.strokeStyle = INK; g.lineWidth = 2.4;
+  g.beginPath(); g.moveTo(-25, 34); g.quadraticCurveTo(-24, 0, -10, -5); g.lineTo(10, -5); g.quadraticCurveTo(24, 0, 25, 34); g.closePath(); g.fill(); g.stroke();
+  // arms folded / holding, coat trim, buttons, badge
+  g.strokeStyle = shade(f.coat, -36); g.lineWidth = 7; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-19, 6); g.quadraticCurveTo(-24, 22, -13, 30); g.stroke();
+  g.beginPath(); g.moveTo(19, 6); g.quadraticCurveTo(24, 22, 13, 30); g.stroke();
+  g.strokeStyle = 'rgba(255,214,140,0.85)'; g.lineWidth = 2.2;
+  g.beginPath(); g.moveTo(-10, -5); g.lineTo(0, 16); g.lineTo(10, -5); g.stroke();
+  g.fillStyle = '#ffeec2';
+  for (const yy of [8, 17, 26]) { g.beginPath(); g.arc(0, yy, 1.9, 0, 7); g.fill(); }
   g.fillStyle = shade(f.coat, 46); g.beginPath(); g.moveTo(-9, -4); g.lineTo(0, 14); g.lineTo(9, -4); g.closePath(); g.fill();
+  // signature prop per ferryman (identity, readable at card size)
+  g.save(); g.translate(17, 24);
+  if (f.name.startsWith('Old')) { g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.beginPath(); g.arc(0, -4, 5, 0, 7); g.stroke(); g.beginPath(); g.moveTo(0, 1); g.lineTo(0, 9); g.moveTo(0, 6); g.lineTo(5, 6); g.stroke(); }
+  else if (f.name.startsWith('Sister')) { g.fillStyle = '#ffd98a'; rr(g, -6, -10, 12, 15, 4); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke(); g.beginPath(); g.arc(0, -2.5, 3.4, 0, 7); g.fillStyle = '#fff3c4'; g.fill(); }
+  else if (f.name.startsWith('Captain')) { g.strokeStyle = '#c9973f'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.stroke(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 11, Math.sin(a) * 11); g.stroke(); } }
+  else if (f.name.startsWith('Pell')) { g.fillStyle = '#fdf3d8'; rr(g, -8, -11, 16, 20, 2); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke(); g.strokeStyle = '#8c2f39'; g.lineWidth = 1.6; for (const yy of [-5, 0, 5]) { g.beginPath(); g.moveTo(-5, yy); g.lineTo(5, yy); g.stroke(); } }
+  else if (f.name.startsWith('Madame')) { g.fillStyle = '#b07d4f'; rr(g, -9, -8, 18, 16, 2); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke(); g.beginPath(); g.moveTo(-9, -8); g.lineTo(9, 8); g.moveTo(9, -8); g.lineTo(-9, 8); g.stroke(); }
+  else { g.strokeStyle = '#e8cf9e'; g.lineWidth = 3.4; g.beginPath(); g.ellipse(0, 2, 9, 5, 0, 0, 7); g.stroke(); g.beginPath(); g.ellipse(0, -2, 7, 4, 0, 0, 7); g.stroke(); }
+  g.restore();
   g.beginPath(); g.arc(0, -20, 15, 0, 7); g.fillStyle = f.skin; g.fill(); g.stroke();
+  g.save(); g.beginPath(); g.arc(0, -20, 15, 0, 7); g.clip();
+  const faceShade = g.createLinearGradient(-15, 0, 15, 0);
+  faceShade.addColorStop(0, 'rgba(255,255,255,0.35)'); faceShade.addColorStop(1, 'rgba(60,20,40,0.30)');
+  g.fillStyle = faceShade; g.fillRect(-15, -36, 30, 32); g.restore();
   g.fillStyle = '#1c1c2e';
   g.beginPath(); g.arc(-5.4, -21, 2.1, 0, 7); g.fill(); g.beginPath(); g.arc(5.4, -21, 2.1, 0, 7); g.fill();
   g.strokeStyle = '#7a4a35'; g.lineWidth = 2; g.beginPath(); g.arc(0, -14, 5.4, Math.PI * 0.2, Math.PI * 0.8); g.stroke();
   g.fillStyle = 'rgba(255,140,140,0.55)';
   g.beginPath(); g.arc(-9.6, -15, 3.1, 0, 7); g.fill(); g.beginPath(); g.arc(9.6, -15, 3.1, 0, 7); g.fill();
+  // per-ferryman face character: beard, brows, glasses, earrings, scar
+  if (f.name.startsWith('Old')) {
+    g.fillStyle = 'rgba(242,242,248,0.95)';
+    g.beginPath(); g.ellipse(0, -8.5, 10.5, 8, 0, 0, Math.PI); g.fill();
+    g.strokeStyle = '#37415e'; g.lineWidth = 1.9;
+    g.beginPath(); g.arc(-5.4, -21, 4.8, 0, 7); g.stroke();
+    g.beginPath(); g.arc(5.4, -21, 4.8, 0, 7); g.stroke();
+  } else if (f.name.startsWith('Sister')) {
+    g.fillStyle = '#4a2c20';
+    g.beginPath(); g.ellipse(-14.6, -14, 3.8, 10, 0.12, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(14.6, -14, 3.8, 10, -0.12, 0, 7); g.fill();
+    g.fillStyle = '#ffd23f';
+    g.beginPath(); g.arc(-15, -6, 2.3, 0, 7); g.fill(); g.beginPath(); g.arc(15, -6, 2.3, 0, 7); g.fill();
+  } else if (f.name.startsWith('Captain')) {
+    g.strokeStyle = '#241a30'; g.lineWidth = 2.6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-9, -26); g.lineTo(-2.4, -24.4); g.stroke();
+    g.beginPath(); g.moveTo(9, -26); g.lineTo(2.4, -24.4); g.stroke();
+    g.fillStyle = '#241a30'; g.beginPath(); g.ellipse(0, -9.6, 7.6, 3.6, 0, 0, Math.PI); g.fill();
+  } else if (f.name.startsWith('Pell')) {
+    g.strokeStyle = '#6b4a9e'; g.lineWidth = 1.9;
+    g.beginPath(); g.arc(-5.4, -21, 4.8, 0, 7); g.stroke();
+    g.beginPath(); g.arc(5.4, -21, 4.8, 0, 7); g.stroke();
+    g.fillStyle = 'rgba(122,74,53,0.85)';
+    for (const [dx, dy] of [[-7.6, -17], [-4.8, -15.8], [4.8, -15.8], [7.6, -17]]) { g.beginPath(); g.arc(dx, dy, 1, 0, 7); g.fill(); }
+  } else if (f.name.startsWith('Madame')) {
+    g.fillStyle = '#2e1220';
+    g.beginPath(); g.ellipse(-14.8, -12, 4.2, 12, 0.1, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(14.8, -12, 4.2, 12, -0.1, 0, 7); g.fill();
+    g.fillStyle = '#c94f6d'; g.beginPath(); g.arc(0, -11.4, 3.4, 0, 7); g.fill();
+  } else {
+    g.strokeStyle = 'rgba(90,40,40,0.8)'; g.lineWidth = 1.7; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(8.6, -25); g.lineTo(11.4, -18.6); g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(-15, -12, 2.2, 0, 7); g.fill();
+  }
   g.fillStyle = shade(f.coat, -34); g.strokeStyle = INK; g.lineWidth = 2.2;
   if (f.hat === 'cap') { g.beginPath(); g.arc(0, -28, 15.4, Math.PI, 0); g.fill(); g.stroke(); rr(g, -4, -31, 26, 5.6, 2.8); g.fill(); g.stroke(); }
   else if (f.hat === 'hood') { g.beginPath(); g.arc(0, -19, 19.4, Math.PI * 0.92, Math.PI * 2.08); g.quadraticCurveTo(0, -44, -19.4, -19); g.fill(); g.stroke(); }
@@ -164,17 +224,26 @@ export function drawFooter(g, st) {
     g.beginPath(); g.arc(cx + 14, cy + 12, 5.4, 0, 7); g.fillStyle = t.color; g.fill();
     text(g, `${t.label} ${n}/${total}`, cx + 26, cy + 12.5, 12.5, '#fff8e6');
   });
-  // ferrymen suspect cards
+  // ferrymen suspect cards + evidence leader (second system at a glance)
   text(g, 'WHO FORGED THE MANIFEST?', 664, 610, 13, GOLD);
+  const evs = FERRYMEN.map((f, i) => evidenceFor(st, i));
+  const lead = evs.indexOf(Math.max(...evs));
+  if (evs[lead] > 0) {
+    g.fillStyle = 'rgba(255,93,143,0.24)'; rr(g, 1006, 598, 250, 22, 11); g.fill();
+    g.strokeStyle = '#ff5d8f'; g.lineWidth = 1.8; rr(g, 1006, 598, 250, 22, 11); g.stroke();
+    text(g, `👑 LEAD: ${FERRYMEN[lead].name.replace(' the Clerk', '')} · evidence ${evs[lead]}`, 1131, 609.5, 13, '#ffd7e6', 'center');
+  }
   FERRYMEN.forEach((f, i) => {
-    const cx = 664 + i * 100, cy = 622, ev = evidenceFor(st, i);
-    const hot = ev >= 4;
+    const cx = 664 + i * 100, cy = 622, ev = evs[i];
+    const hot = ev >= 4 || (ev > 0 && i === lead);
     g.fillStyle = hot ? 'rgba(255,93,143,0.20)' : 'rgba(255,255,255,0.05)';
     rr(g, cx, cy, 94, 82, 10); g.fill();
     g.strokeStyle = hot ? '#ff5d8f' : 'rgba(255,214,140,0.45)'; g.lineWidth = hot ? 2.6 : 1.6;
     rr(g, cx, cy, 94, 82, 10); g.stroke();
-    ferrymanPortrait(g, f, cx + 47, cy + 33, 0.84);
-    text(g, f.name.replace(' the Clerk', ''), cx + 47, cy + 65, 12, '#fff8e6', 'center');
+    ferrymanPortrait(g, f, cx + 47, cy + 30, 0.8);
+    if (i === lead && ev > 0) text(g, '👑', cx + 47, cy + 2, 15, '#ffe95e', 'center');
+    text(g, f.name.replace(' the Clerk', ''), cx + 47, cy + 60, 12, '#fff8e6', 'center');
+    text(g, f.signs.join(' + '), cx + 47, cy + 70.5, 8.6, GOLD, 'center');
     for (let d = 0; d < 6; d++) {
       g.beginPath(); g.arc(cx + 24 + d * 9.4, cy + 77, 3.4, 0, 7);
       g.fillStyle = d < ev ? '#ff5d8f' : 'rgba(255,255,255,0.22)'; g.fill();
@@ -281,7 +350,8 @@ export function drawTitle(g, st, scene) {
   // suspect row flanking the scroll
   FERRYMEN.forEach((f, i) => {
     const x = i < 3 ? 62 + i * 62 : 1094 + (i - 3) * 62;
-    ferrymanPortrait(g, f, x, 606, 0.92);
+    ferrymanPortrait(g, f, x, 600, 1.0);
+    text(g, f.name.replace(' the Clerk', '').replace('Old ', '').replace('Sister ', '').replace('Captain ', '').replace('Madame ', '').replace('Young ', ''), x, 642, 12, '#ffeec2', 'center');
   });
   text(g, 'THE SIX FERRYMEN', 124, 552, 13, GOLD, 'center');
   text(g, 'ONE IS LYING', 1156, 552, 13, '#ff8a7a', 'center');
@@ -310,8 +380,8 @@ export function drawAtlas(g, st) {
     const words = route.name.toUpperCase().split(' ');
     text(g, words[0], 93, y + 24, 17, route.accent, 'center');
     text(g, words.slice(1).join(' '), 93, y + 45, 17, '#fff8e6', 'center');
-    text(g, route.landmark, 93, y + 65, 13, '#cdd8ff', 'center', 'normal');
-    text(g, '108 misprints', 93, y + 80, 12.5, '#ffeec2', 'center');
+    text(g, `✦ ${route.landmark} ✦`, 93, y + 65, 13, '#cdd8ff', 'center', 'normal');
+    text(g, '6 crossings · 108 misprints', 93, y + 80, 12, '#ffeec2', 'center');
   });
   const coats = ['#e4572e', '#2e86ab', '#f2c14e', '#7fb069', '#bc4b8c', '#5e60ce', '#e07a5f', '#3d8bfd'];
   CROSSINGS.forEach((c, i) => {
@@ -325,12 +395,17 @@ export function drawAtlas(g, st) {
     g.fillStyle = grad; g.fillRect(x, y, tw, th);
     for (let s = 0; s < 16; s++) { g.globalAlpha = 0.35 + rnd() * 0.65; g.fillStyle = '#fff8d6'; g.beginPath(); g.arc(x + rnd() * tw, y + rnd() * 44, rnd() * 1.4 + 0.6, 0, 7); g.fill(); }
     g.globalAlpha = 1;
-    // moon, phase by leg
-    const mx = x + 24 + (c.leg % 3) * 8, my = y + 20;
+    // composition variety: hills, moon bank and ferry scale/heading
+    // change by route+leg so 36 cards are not one template recoloured.
+    g.fillStyle = 'rgba(8,14,40,0.55)';
+    g.beginPath(); g.moveTo(x, y + 58);
+    for (let hx = 0; hx <= tw; hx += 24) g.lineTo(x + hx, y + 44 + Math.sin(hx * 0.05 + c.seed) * 9);
+    g.lineTo(x + tw, y + 58); g.closePath(); g.fill();
+    const mx = c.route % 2 ? x + tw - 30 - (c.leg % 3) * 7 : x + 24 + (c.leg % 3) * 8, my = y + 19 + (c.leg % 2) * 5;
     g.beginPath(); g.arc(mx, my, 11, 0, 7); g.fillStyle = '#ffedb3'; g.fill();
     if (c.leg % 4) { g.save(); g.beginPath(); g.arc(mx, my, 11, 0, 7); g.clip(); g.fillStyle = route.sky[1]; g.beginPath(); g.arc(mx + (c.leg % 4) * 6, my - 2, 10, 0, 7); g.fill(); g.restore(); }
-    // route landmark silhouette, right bank
-    const lx = x + tw - 24, base = y + 58;
+    // route landmark silhouette on the bank opposite the moon
+    const lx = c.route % 2 ? x + 24 : x + tw - 24, base = y + 58;
     g.fillStyle = 'rgba(8,14,40,0.95)'; g.strokeStyle = 'rgba(8,14,40,0.95)';
     if (route.landmark === 'lighthouse') {
       g.beginPath(); g.moveTo(lx - 8, base); g.lineTo(lx - 5, base - 40); g.lineTo(lx + 5, base - 40); g.lineTo(lx + 8, base); g.closePath(); g.fill();
@@ -338,8 +413,8 @@ export function drawAtlas(g, st) {
       g.beginPath(); g.arc(lx, base - 46, 5.4, 0, 7); g.fillStyle = '#ffe95e'; g.fill();
     } else if (route.landmark === 'windmill') {
       g.beginPath(); g.moveTo(lx - 9, base); g.lineTo(lx - 4, base - 36); g.lineTo(lx + 4, base - 36); g.lineTo(lx + 9, base); g.closePath(); g.fill();
-      g.strokeStyle = '#ffe9c9'; g.lineWidth = 3;
-      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + c.leg * 0.4; g.beginPath(); g.moveTo(lx, base - 40); g.lineTo(lx + Math.cos(a) * 17, base - 40 + Math.sin(a) * 17); g.stroke(); }
+      g.strokeStyle = 'rgba(255,233,201,0.9)'; g.lineWidth = 2.4;
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + c.leg * 0.4; g.beginPath(); g.moveTo(lx, base - 40); g.lineTo(lx + Math.cos(a) * 14, base - 40 + Math.sin(a) * 14); g.stroke(); }
     } else if (route.landmark === 'dome') {
       g.fillRect(lx - 13, base - 24, 26, 24);
       g.fillStyle = '#e8f4fb'; g.beginPath(); g.arc(lx, base - 24, 14, Math.PI, 0); g.fill();
@@ -359,8 +434,13 @@ export function drawAtlas(g, st) {
       g.lineWidth = 1.8; g.beginPath(); g.moveTo(lx - 24, base - 48); g.lineTo(lx - 24, base - 32); g.stroke();
       g.fillStyle = '#b07d4f'; g.fillRect(lx - 31, base - 32, 14, 12);
     }
-    // ferry with this crossing's cast colours + lantern string
+    // ferry with this crossing's cast colours + lantern string;
+    // heading flips and scale breathes by leg (composition variety)
     const fx = x + 26 + (c.leg % 3) * 7, fy = y + 52;
+    g.save();
+    g.translate(x + tw / 2, fy);
+    g.scale((c.leg % 2 ? -1 : 1) * (0.92 + (c.leg % 3) * 0.09), 0.94 + (c.route % 3) * 0.05);
+    g.translate(-(x + tw / 2), -fy);
     g.fillStyle = route.hull; g.strokeStyle = INK; g.lineWidth = 1.8;
     g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + 92, fy); g.lineTo(fx + 80, fy + 15); g.lineTo(fx + 12, fy + 15); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = '#fdf3d8'; rr(g, fx + 14, fy - 19, 64, 19, 4); g.fill(); g.stroke();
@@ -373,6 +453,23 @@ export function drawAtlas(g, st) {
     g.strokeStyle = 'rgba(16,20,48,0.9)'; g.lineWidth = 1.6;
     g.beginPath(); g.moveTo(fx + 4, fy - 34); g.quadraticCurveTo(fx + 46, fy - 20, fx + 88, fy - 34); g.stroke();
     for (let b = 0; b < 7; b++) { const t = b / 6; g.beginPath(); g.arc(fx + 4 + t * 84, fy - 34 + Math.sin(t * Math.PI) * 12 + 3, 2.8, 0, 7); g.fillStyle = ['#ffd23f', '#ff5d8f', '#4dd8ff'][b % 3]; g.fill(); }
+    g.restore();
+    // route foreground strip per card (reeds / ice / petals / crystals)
+    g.save(); g.globalAlpha = 0.9;
+    if (route.landmark === 'windmill' || route.landmark === 'bridge') {
+      g.strokeStyle = route.landmark === 'bridge' ? '#3fae6a' : '#a86a35'; g.lineWidth = 2.6; g.lineCap = 'round';
+      for (let i2 = 0; i2 < 9; i2++) { const rx = x + 8 + rnd() * (tw - 16); g.beginPath(); g.moveTo(rx, y + th - 18); g.quadraticCurveTo(rx + 4, y + th - 34, rx + 9, y + th - 42 - rnd() * 10); g.stroke(); }
+    } else if (route.landmark === 'dome') {
+      g.fillStyle = 'rgba(234,247,255,0.92)';
+      for (const ix of [x + 6, x + tw - 44]) { g.beginPath(); g.moveTo(ix, y + th - 18); g.lineTo(ix + 16, y + th - 40); g.lineTo(ix + 38, y + th - 18); g.closePath(); g.fill(); }
+    } else if (route.landmark === 'pagoda') {
+      g.fillStyle = 'rgba(255,179,199,0.9)';
+      for (let i2 = 0; i2 < 12; i2++) { g.beginPath(); g.ellipse(x + rnd() * tw, y + 40 + rnd() * 28, 4, 2.2, rnd() * 3, 0, 7); g.fill(); }
+    } else if (route.landmark === 'crane') {
+      g.fillStyle = 'rgba(201,184,255,0.9)';
+      for (const ix of [x + 10, x + tw - 26]) { g.beginPath(); g.moveTo(ix, y + th - 18); g.lineTo(ix + 8, y + th - 46); g.lineTo(ix + 17, y + th - 18); g.closePath(); g.fill(); }
+    }
+    g.restore();
     // water lanterns + waves
     for (let wv = 0; wv < 5; wv++) {
       const wx = x + 14 + rnd() * (tw - 28), wy = y + 66 + rnd() * 12;
@@ -423,15 +520,31 @@ export function drawClearModal(g, st) {
     rr(g, x, y, w, h, 14); g.fill();
     g.strokeStyle = isCulprit ? '#9fe8c0' : isPicked ? '#ff6b5e' : 'rgba(255,214,140,0.6)';
     g.lineWidth = isCulprit || isPicked ? 3.4 : 1.8; rr(g, x, y, w, h, 14); g.stroke();
+    // portrait medallion backdrop
+    const med = g.createRadialGradient(x + 56, y + 62, 6, x + 56, y + 62, 52);
+    med.addColorStop(0, 'rgba(255,233,168,0.4)'); med.addColorStop(1, 'rgba(255,233,168,0)');
+    g.fillStyle = med; g.fillRect(x + 2, y + 8, 108, 108);
     ferrymanPortrait(g, f, x + 56, y + 66, 1.25);
+    const evs2 = FERRYMEN.map((ff, ii) => evidenceFor(st, ii));
+    if (ev > 0 && ev === Math.max(...evs2)) text(g, '★ EVIDENCE LEAD', x + 10, y + 18, 12, '#ffe95e', 'left');
     text(g, f.name, x + 104, y + 34, 20, '#fff8e6');
     text(g, f.role, x + 104, y + 58, 14, '#cdd8ff', 'left', 'normal');
-    text(g, `signs: ${f.signs.join(' + ')}`, x + 104, y + 82, 13.5, GOLD);
+    // signature tell chips in tell colours
+    f.signs.forEach((sid, si) => {
+      const tell = TELLS.find(t => t.id === sid);
+      const cx2 = x + 104 + si * 88;
+      g.fillStyle = 'rgba(10,14,40,0.85)'; rr(g, cx2, y + 72, 84, 20, 10); g.fill();
+      g.strokeStyle = tell.color; g.lineWidth = 1.8; rr(g, cx2, y + 72, 84, 20, 10); g.stroke();
+      text(g, tell.label, cx2 + 42, y + 82.5, 10, tell.color, 'center');
+    });
     for (let d = 0; d < 8; d++) {
       g.beginPath(); g.arc(x + 108 + d * 17, y + 108, 6, 0, 7);
       g.fillStyle = d < ev ? '#ff5d8f' : 'rgba(255,255,255,0.2)'; g.fill();
     }
-    text(g, `evidence ${ev}`, x + 104, y + 132, 13, '#ffb3c7');
+    // evidence bar (proportion of the 10 signature lies)
+    g.fillStyle = 'rgba(255,255,255,0.14)'; rr(g, x + 104, y + 122, 140, 10, 5); g.fill();
+    g.fillStyle = '#ff5d8f'; rr(g, x + 104, y + 122, Math.min(140, ev / 10 * 140), 10, 5); g.fill();
+    text(g, `evidence ${ev}/10`, x + 104, y + 144, 13, '#ffb3c7');
     if (isCulprit) text(g, 'THE FORGER', x + w - 14, y + 24, 15, '#9fe8c0', 'right');
     st.accuseRects.push({ x, y, w, h, index: i });
   });
