@@ -184,8 +184,14 @@ export function buildCrossing(crossing) {
     const ok = id => {
       const type = items[id].type;
       // keep diff centres out of the panel ribbon zone (top-left label)
+      // and fully inside the plate: marker ring + badge must never clip
+      // the frame edge (Starfall's right-shifted barrels sat at x≈593).
       const cc = centre(id);
       if (cc.x < 316 && cc.y < 54) return false;
+      if (cc.x < 50 || cc.x > PW - 50 || cc.y < 46 || cc.y > PH - 34) return false;
+      if (tell === 'moved' && (cc.x < 92 || cc.x > PW - 92)) return false;
+      if (tell === 'doubled' && cc.x > PW - 92) return false;
+      if (tell === 'lifted' && cc.y < 92) return false;
       if (tell === 'counted') return GROUPS.includes(type);
       if (tell === 'turned' || tell === 'mirrored') return ASYM.includes(type);
       // shape/opacity tells need a single solid object, not a group field
@@ -200,6 +206,7 @@ export function buildCrossing(crossing) {
     let idx = -1;
     for (const min of [76, 68, 60, 52]) { idx = pool.findIndex(id => ok(id) && spaced(id, min)); if (idx >= 0) break; }
     if (idx < 0) idx = pool.findIndex(ok);
+    if (idx < 0) idx = pool.findIndex(id => { const c = centre(id); return c.x >= 50 && c.x <= PW - 50; });
     if (idx < 0) idx = 0;
     const [id] = pool.splice(idx, 1);
     picked.push(id);
@@ -213,7 +220,7 @@ export function buildCrossing(crossing) {
   const diffs = pairs.map(({ id, tell }, k) => {
     const it = right[id];
     if (tell === 'swapped') {
-      const other = right.find(o => o.type === it.type && o.id !== it.id && !chosen.includes(o.id))
+      const other = right.find(o => o.type === it.type && o.id !== it.id && !chosen.includes(o.id) && o.x >= 50 && o.x <= PW - 50)
         || right[chosen[(k + 5) % chosen.length]];
       const tx = it.x; it.x = other.x; other.x = tx;
       if (it.type === 'moon') it.variant = (it.variant + 1) % 4;
@@ -490,6 +497,15 @@ const DRAW = {
     g.fillStyle = it.c1;
     for (const [dx, dy, rad] of [[-34, 6, 20], [-12, -4, 27], [14, -6, 30], [36, 5, 21], [0, 8, 26]])
       { g.beginPath(); g.arc(it.x + dx * s, it.y + dy * s, rad * s, 0, 7); g.fill(); }
+    // moonlit top, shaded belly: cloud mass, not flat blobs
+    g.save(); g.beginPath();
+    for (const [dx, dy, rad] of [[-34, 6, 20], [-12, -4, 27], [14, -6, 30], [36, 5, 21], [0, 8, 26]])
+      g.arc(it.x + dx * s, it.y + dy * s, rad * s, 0, 7);
+    g.clip();
+    const cg4 = g.createLinearGradient(0, it.y - 36 * s, 0, it.y + 34 * s);
+    cg4.addColorStop(0, 'rgba(255,250,224,0.55)'); cg4.addColorStop(0.5, 'rgba(255,255,255,0)');
+    cg4.addColorStop(1, 'rgba(70,96,170,0.45)');
+    g.fillStyle = cg4; g.fillRect(it.x - 62 * s, it.y - 38 * s, 124 * s, 76 * s); g.restore();
     gloss(g, it.x - 12 * s, it.y - 14 * s, 16 * s, 7 * s);
   },
   bird(g, it) {
@@ -721,6 +737,21 @@ const DRAW = {
       else if (v === 3) { g.beginPath(); g.arc(x, hy - 8 * s, 14 * s, Math.PI, 0); g.fill(); g.stroke(); g.fillRect(x - 14 * s, hy - 10 * s, 28 * s, 4.4 * s); circ(g, x, hy - 23 * s, 4.4 * s, '#fff8e6'); }
       else { g.beginPath(); g.moveTo(x - 16 * s, hy - 9 * s); g.quadraticCurveTo(x, hy - 30 * s, x + 16 * s, hy - 9 * s); g.quadraticCurveTo(x, hy - 3 * s, x - 16 * s, hy - 9 * s); g.fill(); g.stroke(); }
     }
+    // spherical head shading + coat fold strokes: cast reads volumetric,
+    // lit from the moon side like the rest of the plate.
+    g.save(); g.beginPath(); g.arc(x, hy, 14.6 * s, 0, 7); g.clip();
+    const hs = g.createRadialGradient(x - 7 * s, hy - 7 * s, 3 * s, x, hy, 17 * s);
+    hs.addColorStop(0, 'rgba(255,246,214,0.30)'); hs.addColorStop(0.55, 'rgba(255,255,255,0)');
+    hs.addColorStop(1, 'rgba(8,10,40,0.34)');
+    g.fillStyle = hs; g.fillRect(x - 16 * s, hy - 16 * s, 32 * s, 32 * s); g.restore();
+    g.strokeStyle = 'rgba(8,10,40,0.30)'; g.lineWidth = 2 * s; g.lineCap = 'round';
+    for (const fx of [-9, 0, 9]) {
+      g.beginPath(); g.moveTo(x + fx * s, base - 48 * s);
+      g.quadraticCurveTo(x + (fx + 2.4) * s, base - 26 * s, x + fx * 1.25 * s, base - 4 * s); g.stroke();
+    }
+    g.strokeStyle = 'rgba(255,246,214,0.42)';
+    g.beginPath(); g.moveTo(x - 12.6 * s, base - 46 * s);
+    g.quadraticCurveTo(x - 14.6 * s, base - 24 * s, x - 13.4 * s, base - 4 * s); g.stroke();
     gloss(g, x - 7 * s, base - 40 * s, 5 * s, 12 * s);
   },
   cat(g, it) {
@@ -773,6 +804,8 @@ const DRAW = {
     g.strokeStyle = 'rgba(60,36,16,0.75)'; g.lineWidth = 3;
     g.strokeRect(it.x - 15, it.y - 34, 30, 28);
     g.beginPath(); g.moveTo(it.x - 21, it.y - 40); g.lineTo(it.x + 21, it.y); g.moveTo(it.x + 21, it.y - 40); g.lineTo(it.x - 21, it.y); g.stroke();
+    g.strokeStyle = 'rgba(70,42,18,0.45)'; g.lineWidth = 1.6;
+    for (const gy of [-30, -20, -10]) { g.beginPath(); g.moveTo(it.x - 18, it.y + gy); g.quadraticCurveTo(it.x, it.y + gy + 2.4, it.x + 18, it.y + gy); g.stroke(); }
     gloss(g, it.x - 10, it.y - 32, 9, 4);
   },
   dockCrate(g, it) { DRAW.crate(g, it); },
@@ -784,8 +817,11 @@ const DRAW = {
     g.beginPath(); g.moveTo(it.x - 14, it.y - 42); g.quadraticCurveTo(it.x - 19, it.y - 21, it.x - 14, it.y);
     g.lineTo(it.x + 14, it.y); g.quadraticCurveTo(it.x + 19, it.y - 21, it.x + 14, it.y - 42); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = shade(it.c1, 34); g.beginPath(); g.ellipse(it.x, it.y - 42, 14, 5, 0, 0, 7); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(52,30,14,0.55)'; g.lineWidth = 1.8;
+    for (const sx of [-9, -4.5, 0, 4.5, 9]) { g.beginPath(); g.moveTo(it.x + sx, it.y - 41); g.quadraticCurveTo(it.x + sx * 1.28, it.y - 21, it.x + sx, it.y - 1); g.stroke(); }
     g.strokeStyle = '#37415e'; g.lineWidth = 3.4;
     for (const yy of [-34, -21, -8]) { g.beginPath(); g.moveTo(it.x - 16.5, it.y + yy); g.quadraticCurveTo(it.x, it.y + yy + 4, it.x + 16.5, it.y + yy); g.stroke(); }
+    gloss(g, it.x - 6, it.y - 26, 4.4, 11);
   },
   sack(g, it) {
     shadow(g, it.x, it.y + 3, 18);
@@ -920,7 +956,15 @@ function tellOverlay(g, it) {
 
 export function drawPanel(g, scene, side, t) {
   const items = side === 'left' ? scene.left : scene.right;
-  drawBackdrop(g, scene.route, scene.seed, t);
+  // backdrop is seeded/static per crossing: render once, blit both panels
+  const bgKey = scene.seed || 1;
+  if (!BG_CACHE.has(bgKey)) {
+    const bg = document.createElement('canvas'); bg.width = PW; bg.height = PH;
+    drawBackdrop(bg.getContext('2d'), scene.route, scene.seed, t);
+    if (BG_CACHE.size > 8) BG_CACHE.clear();
+    BG_CACHE.set(bgKey, bg);
+  }
+  g.drawImage(BG_CACHE.get(bgKey), 0, 0);
   // order: sky, landmark, ferry hull, then items by layer
   const layer = { moon: 1, cloud: 2, bird: 2, shooting: 2, starCluster: 2, landmark: 3, mast: 4, flag: 5, chimney: 5, smoke: 5, bunting: 5, bulbs: 6, sign: 7, wheel: 7, umbrella: 8, telescope: 8, passenger: 9, cat: 9, crate: 9, barrel: 9, sack: 9, lifering: 10, portholes: 10, anchor: 10, rope: 10, deckLamps: 10, lampPost: 11, buoy: 11, fish: 11, reeds: 12, reflection: 4, dockCrate: 11 };
   const sorted = [...items].sort((a, b) => (layer[a.type] || 8) - (layer[b.type] || 8));
@@ -970,18 +1014,49 @@ export function drawPanel(g, scene, side, t) {
   g.beginPath(); g.moveTo(30, 496); g.quadraticCurveTo(300, 532, PW - 30, 496); g.stroke();
   // painted texture: seeded brush dabs + grain + vignette over the whole
   // plate (identical both manifests), pushing vector toward painted.
-  const pr = rng((scene.seed || 1) * 17 + 9);
-  g.save(); g.beginPath(); g.rect(0, 0, PW, PH); g.clip();
-  for (let i = 0; i < 260; i++) {
-    const x = pr() * PW, y = pr() * PH, len = 8 + pr() * 26;
-    g.strokeStyle = pr() > 0.5 ? 'rgba(255,244,214,0.055)' : 'rgba(4,8,30,0.07)';
-    g.lineWidth = 2 + pr() * 3.4; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y + (pr() - 0.5) * 7); g.stroke();
+  // Cached per seed on an offscreen plate: ~1k strokes drawn once, then
+  // blitted, so the painted class costs no per-frame time.
+  const texKey = scene.seed || 1;
+  if (TEX_CACHE.has(texKey)) {
+    g.drawImage(TEX_CACHE.get(texKey), 0, 0);
+    g.strokeStyle = 'rgba(255,238,194,0.5)'; g.lineWidth = 2; g.strokeRect(5, 5, PW - 10, PH - 10);
+    return;
   }
-  for (let i = 0; i < 420; i++) {
+  const realG = g;
+  const texCanvas = document.createElement('canvas');
+  texCanvas.width = PW; texCanvas.height = PH;
+  g = texCanvas.getContext('2d');
+  const pr = rng(texKey * 17 + 9);
+  g.save(); g.beginPath(); g.rect(0, 0, PW, PH); g.clip();
+  // directional brushwork: strokes follow the form — long horizontal
+  // sweeps in sky/water, short dabs on the ferry band — with warm impasto
+  // flecks on lit edges, so the plate reads painted, not filtered.
+  for (let i = 0; i < 340; i++) {
+    const x = pr() * PW, y = pr() * PH;
+    const band = y > 200 && y < 420;
+    const len = band ? 7 + pr() * 18 : 22 + pr() * 54;
+    const warm = pr() > 0.52;
+    g.strokeStyle = warm ? `rgba(255,238,196,${0.05 + pr() * 0.06})` : `rgba(6,10,38,${0.06 + pr() * 0.07})`;
+    g.lineWidth = 2.4 + pr() * 4.6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x, y);
+    g.quadraticCurveTo(x + len / 2, y + (pr() - 0.5) * (band ? 9 : 4), x + len, y + (pr() - 0.5) * 6);
+    g.stroke();
+  }
+  for (let i = 0; i < 130; i++) { // impasto flecks, denser near light band
+    const x = pr() * PW, y = 120 + pr() * 330;
+    g.fillStyle = `rgba(255,246,214,${0.10 + pr() * 0.14})`;
+    g.beginPath(); g.ellipse(x, y, 2.6 + pr() * 4.4, 1.2 + pr() * 1.8, (pr() - 0.5) * 0.7, 0, 7); g.fill();
+  }
+  for (let i = 0; i < 520; i++) {
     g.fillStyle = pr() > 0.5 ? 'rgba(255,248,230,0.10)' : 'rgba(6,10,34,0.12)';
     g.fillRect(pr() * PW, pr() * PH, 1.7, 1.7);
   }
+  // warm key-light glaze from the moon side, cool falloff opposite:
+  // one consistent light across the whole plate (form, not flat fill).
+  const key = g.createRadialGradient(90, 70, 60, 90, 70, 720);
+  key.addColorStop(0, 'rgba(255,232,170,0.13)'); key.addColorStop(0.55, 'rgba(255,232,170,0)');
+  key.addColorStop(1, 'rgba(8,12,54,0.16)');
+  g.fillStyle = key; g.fillRect(0, 0, PW, PH);
   const vig = g.createRadialGradient(300, 250, 210, 300, 260, 470);
   vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(4,6,26,0.34)');
   g.fillStyle = vig; g.fillRect(0, 0, PW, PH);
@@ -989,9 +1064,14 @@ export function drawPanel(g, scene, side, t) {
   shaft.addColorStop(0, 'rgba(255,236,180,0.10)'); shaft.addColorStop(0.5, 'rgba(255,255,255,0)'); shaft.addColorStop(1, 'rgba(10,10,50,0.14)');
   g.fillStyle = shaft; g.fillRect(0, 0, PW, PH);
   g.restore();
+  if (TEX_CACHE.size > 8) TEX_CACHE.clear();
+  TEX_CACHE.set(texKey, texCanvas);
+  realG.drawImage(texCanvas, 0, 0);
   // paper manifest frame inner line
-  g.strokeStyle = 'rgba(255,238,194,0.5)'; g.lineWidth = 2; g.strokeRect(5, 5, PW - 10, PH - 10);
+  realG.strokeStyle = 'rgba(255,238,194,0.5)'; realG.lineWidth = 2; realG.strokeRect(5, 5, PW - 10, PH - 10);
 }
+const TEX_CACHE = new Map();
+const BG_CACHE = new Map();
 
 // Codex proof: draw one real item before/after a tell, using the same
 // DRAW + applyTell the game itself uses. Returns the example label.
