@@ -634,19 +634,45 @@ export function drawAtlas(g, st) {
     g.fillStyle = 'rgba(255,217,138,0.95)';
     for (let wn = 0; wn < 4; wn++) { rr(g, fx + 20 + wn * 15, fy - 15, 9, 12, 4); g.fill(); }
     g.fillStyle = route.roof; g.beginPath(); g.moveTo(fx + 8, fy - 18); g.quadraticCurveTo(fx + 46, fy - 32, fx + 84, fy - 18); g.closePath(); g.fill(); g.stroke();
+    // v15 ferry reflection under every atlas card.
+    g.save(); g.globalAlpha = 0.22; g.fillStyle = route.hull;
+    g.beginPath(); g.moveTo(fx + 8, fy + 18); g.lineTo(fx + 84, fy + 18); g.lineTo(fx + 74, fy + 27); g.lineTo(fx + 18, fy + 27); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(255,217,138,0.8)'; g.lineWidth = 1.6; g.lineCap = 'round';
+    for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(fx + 22 + k * 7, fy + 21 + k * 4); g.lineTo(fx + 62 - k * 5, fy + 21 + k * 4); g.stroke(); }
+    g.restore();
     for (let p = 0; p < 6; p++) {
       const px = fx + 18 + p * 11.4;
-      g.beginPath(); g.arc(px, fy - 27, 7.8, 0, 7); g.fillStyle = ['#f2c79b', '#8a6a4a', '#e07a3f', '#5a5f7a', '#58b368', '#8a5f38'][p]; g.fill();
+      const headC = ['#f2c79b', '#8a6a4a', '#e07a3f', '#5a5f7a', '#58b368', '#8a5f38'][p];
+      // v15 species silhouettes on atlas heads (ears / frog eyes / hat),
+      // so the catalogue cast reads as the game's cast, not plain dots.
+      g.fillStyle = headC; g.strokeStyle = INK; g.lineWidth = 1.2;
+      if (p === 1 || p === 2 || p === 3) {
+        for (const d of [-1, 1]) {
+          g.beginPath(); g.moveTo(px + d * 6.4, fy - 31); g.lineTo(px + d * 5.2, fy - 40); g.lineTo(px + d * 1.4, fy - 33.4); g.closePath(); g.fill(); g.stroke();
+        }
+      } else if (p === 4) {
+        for (const d of [-1, 1]) { g.beginPath(); g.arc(px + d * 4.6, fy - 34.4, 3.1, 0, 7); g.fill(); g.stroke(); }
+      } else if (p === 5) {
+        for (const d of [-1, 1]) { g.beginPath(); g.arc(px + d * 6.2, fy - 33, 3.4, 0, 7); g.fill(); g.stroke(); }
+      }
+      g.beginPath(); g.arc(px, fy - 27, 7.8, 0, 7); g.fillStyle = headC; g.fill();
       g.strokeStyle = INK; g.lineWidth = 1.3; g.stroke();
+      if (p === 0) { // ferryman cap
+        g.fillStyle = '#37415e'; g.beginPath(); g.arc(px, fy - 31.4, 7.4, Math.PI, 0); g.fill(); g.stroke();
+        g.fillRect(px - 8.4, fy - 32.4, 16.8, 2.6);
+      }
       g.fillStyle = 'rgba(255,246,214,0.5)'; g.beginPath(); g.arc(px - 2.4, fy - 29.8, 2.6, 0, 7); g.fill();
       g.fillStyle = '#1c1c2e';
       g.beginPath(); g.arc(px - 2.6, fy - 27.6, 1.15, 0, 7); g.fill();
       g.beginPath(); g.arc(px + 2.6, fy - 27.6, 1.15, 0, 7); g.fill();
-      g.fillStyle = coats[(p * 3 + c.leg + c.route) % coats.length]; rr(g, px - 6.4, fy - 20, 12.8, 16, 3.5); g.fill(); g.stroke();
+      const coatC = coats[(p * 3 + c.leg + c.route) % coats.length];
+      const coatGrad = g.createLinearGradient(px - 6, fy - 20, px + 6, fy - 4);
+      coatGrad.addColorStop(0, shade(coatC, 36)); coatGrad.addColorStop(1, shade(coatC, -34));
+      g.fillStyle = coatGrad; rr(g, px - 6.4, fy - 20, 12.8, 16, 3.5); g.fill(); g.stroke();
     }
     g.strokeStyle = 'rgba(16,20,48,0.9)'; g.lineWidth = 1.6;
-    g.beginPath(); g.moveTo(fx + 4, fy - 34); g.quadraticCurveTo(fx + 46, fy - 20, fx + 88, fy - 34); g.stroke();
-    for (let b = 0; b < 7; b++) { const t = b / 6; g.beginPath(); g.arc(fx + 4 + t * 84, fy - 34 + Math.sin(t * Math.PI) * 12 + 3, 2.8, 0, 7); g.fillStyle = ['#ffd23f', '#ff5d8f', '#4dd8ff'][b % 3]; g.fill(); }
+    g.beginPath(); g.moveTo(fx + 4, fy - 40); g.quadraticCurveTo(fx + 46, fy - 28, fx + 88, fy - 40); g.stroke();
+    for (let b = 0; b < 7; b++) { const t = b / 6; g.beginPath(); g.arc(fx + 4 + t * 84, fy - 40 + Math.sin(t * Math.PI) * 10 + 3, 2.8, 0, 7); g.fillStyle = ['#ffd23f', '#ff5d8f', '#4dd8ff'][b % 3]; g.fill(); }
     g.restore();
     // route foreground strip per card (reeds / ice / petals / crystals)
     g.save(); g.globalAlpha = 0.9;

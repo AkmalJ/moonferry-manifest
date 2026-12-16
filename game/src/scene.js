@@ -33,8 +33,8 @@ function buildItems(crossing) {
   add('chimney', 402, 196, { label: 'chimney', c1: '#37415e',});
   add('smoke', 402, 158, { label: 'smoke rings', n: 3, c1: '#eef3ff',});
   add('wheel', 452, 238, { label: 'ship wheel', c1: '#8a5a34',});
-  add('sign', 300, 188, { c1: route.trim, label: 'name board' }); // v13: roof ridge, clear of the bigger cast
-  add('bulbs', 300, 176, { label: 'lantern string', n: 9, c1: '#ffd23f',});
+  add('sign', 300, 174, { c1: route.trim, label: 'name board' }); // v15: raised clear of cast ears/hats
+  add('bulbs', 300, 162, { label: 'lantern string', n: 9, c1: '#ffd23f',});
   add('portholes', 300, 306, { label: 'portholes', n: 5, c1: '#ffd98a',});
   add('lifering', 158, 300, { c1: '#ff6b5e', label: 'life ring' });
   add('anchor', 478, 348, { label: 'anchor', c1: '#cfd8ea',});
@@ -351,6 +351,24 @@ export function drawBackdrop(g, route, seed, t) {
   const wat = g.createLinearGradient(0, 340, 0, PH);
   wat.addColorStop(0, route.water[0]); wat.addColorStop(1, route.water[1]);
   g.fillStyle = wat; g.fillRect(0, 340, PW, PH - 340);
+  // v15 depth: shoreline mist + window-light reflections pull the far
+  // bank behind the ferry instead of leaving it on the same flat plane.
+  for (let band = 0; band < 3; band++) {
+    const my = 318 + band * 13, mist = g.createLinearGradient(0, my - 12, 0, my + 12);
+    mist.addColorStop(0, 'rgba(220,232,255,0)');
+    mist.addColorStop(0.5, `rgba(220,232,255,${0.16 - band * 0.035})`);
+    mist.addColorStop(1, 'rgba(220,232,255,0)');
+    g.fillStyle = mist; g.fillRect(0, my - 12, PW, 24);
+  }
+  const refl = rng(seed * 19 + 2);
+  g.save(); g.lineCap = 'round';
+  for (let i = 0; i < 34; i++) {
+    const x = 18 + refl() * (PW - 36), y = 348 + refl() * 54, len = 5 + refl() * 13;
+    g.strokeStyle = i % 4 ? 'rgba(255,217,138,0.30)' : route.accent;
+    g.globalAlpha = i % 4 ? 1 : 0.28; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(x - len / 2, y); g.lineTo(x + len / 2, y); g.stroke();
+  }
+  g.restore(); g.globalAlpha = 1;
   // painted water: horizontal brush dabs + moon-glitter column
   const wd = rng(seed * 13 + 4);
   g.save(); g.lineCap = 'round';
@@ -513,6 +531,16 @@ function drawFerryHull(g, route) {
   g.beginPath(); g.moveTo(96, 410); g.lineTo(504, 410); g.lineTo(466, 442); g.quadraticCurveTo(300, 454, 134, 442); g.closePath(); g.fill(); g.restore();
   g.strokeStyle = 'rgba(255,233,168,0.55)'; g.lineWidth = 2.6;
   g.beginPath(); g.moveTo(88, 416); g.quadraticCurveTo(300, 430, 512, 416); g.stroke();
+  // v15: bow foam + cabin light spill seat the hull in the water.
+  g.save(); g.lineCap = 'round';
+  for (let i = 0; i < 18; i++) {
+    const fx = 82 + i * 25 + (i % 3) * 5, fy = 408 + (i % 4) * 7;
+    g.strokeStyle = `rgba(235,248,255,${0.34 - (i % 4) * 0.055})`; g.lineWidth = 2.6;
+    g.beginPath(); g.arc(fx, fy, 12 + (i % 3) * 4, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+  }
+  const spill = g.createRadialGradient(300, 330, 30, 300, 392, 270);
+  spill.addColorStop(0, 'rgba(255,214,110,0.20)'); spill.addColorStop(1, 'rgba(255,214,110,0)');
+  g.fillStyle = spill; g.fillRect(30, 318, 540, 132); g.restore();
   g.fillStyle = route.trim; g.fillRect(58, 330, 484, 9);
   g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(58, 330, 484, 3);
   g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2;
@@ -749,7 +777,12 @@ const DRAW = {
   },
   passenger(g, it) {
     const s = it.s, x = it.x, base = it.y;
-    shadow(g, x, base + 3, 17 * s);
+    // v15 ambient occlusion: a soft dark halo behind the cast separates
+    // each passenger from the cabin instead of pasting them onto it.
+    const ao = g.createRadialGradient(x, base - 38 * s, 8 * s, x, base - 38 * s, 34 * s);
+    ao.addColorStop(0, 'rgba(5,8,32,0.34)'); ao.addColorStop(1, 'rgba(5,8,32,0)');
+    g.fillStyle = ao; g.beginPath(); g.ellipse(x, base - 38 * s, 27 * s, 43 * s, 0, 0, 7); g.fill();
+    shadow(g, x, base + 3, 19 * s);
     // coat body
     const grad = g.createLinearGradient(x, base - 62 * s, x, base);
     grad.addColorStop(0, it.c1); grad.addColorStop(1, shade(it.c1, -38));
@@ -767,6 +800,16 @@ const DRAW = {
     rim.addColorStop(0, 'rgba(255,240,190,0.5)'); rim.addColorStop(0.4, 'rgba(255,255,255,0)'); rim.addColorStop(1, 'rgba(0,0,30,0.38)');
     g.fillStyle = rim; g.fillRect(x - 17 * s, base - 54 * s, 34 * s, 54 * s);
     g.restore();
+    // v15 coat lapels + shoes: tailored front plane and feet on the deck.
+    g.fillStyle = shade(it.c1, 34); g.strokeStyle = 'rgba(8,10,40,0.55)'; g.lineWidth = 1.6 * s;
+    g.beginPath(); g.moveTo(x - 8 * s, base - 52 * s); g.lineTo(x, base - 39 * s); g.lineTo(x - 3 * s, base - 52 * s); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(x + 8 * s, base - 52 * s); g.lineTo(x, base - 39 * s); g.lineTo(x + 3 * s, base - 52 * s); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#241a30';
+    g.beginPath(); g.ellipse(x - 8.5 * s, base + 1.5 * s, 8 * s, 3.6 * s, 0, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(x + 8.5 * s, base + 1.5 * s, 8 * s, 3.6 * s, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,240,200,0.55)';
+    g.beginPath(); g.ellipse(x - 11 * s, base + 0.4 * s, 3.4 * s, 1.3 * s, -0.25, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(x + 6 * s, base + 0.4 * s, 3.4 * s, 1.3 * s, -0.25, 0, 7); g.fill();
     g.fillStyle = 'rgba(30,20,40,0.85)'; g.fillRect(x - 14.5 * s, base - 13 * s, 29 * s, 5 * s);
     g.fillStyle = '#ffd23f'; rr(g, x - 3.4 * s, base - 13.6 * s, 6.8 * s, 6.2 * s, 1.6 * s); g.fill();
     g.fillStyle = '#ffeec2';
@@ -1112,6 +1155,36 @@ export function drawPanel(g, scene, side, t) {
     paint(0, 0, it.alpha == null ? 1 : it.alpha);
   }
   if (!hullDrawn) paintHull();
+  // v15 cast reflections: broken coat-colour streaks under the hull.
+  // Drawn from this panel's own passengers, so a recoloured/vanished
+  // passenger reflects truthfully instead of adding a second lie.
+  g.save(); g.lineCap = 'round';
+  for (const it of items) {
+    if (it.type !== 'passenger' || it.hidden) continue;
+    const rx = it.x + (it.dx || 0), ry = 416 + (scene.layout?.dy || 0);
+    for (let k = 0; k < 6; k++) {
+      const w = (26 - k * 3) * (it.sx || 1);
+      g.strokeStyle = it.c1; g.globalAlpha = 0.27 - k * 0.036; g.lineWidth = 3.6;
+      g.beginPath(); g.moveTo(rx - w / 2 + (k % 2 ? 4 : -4), ry + k * 8);
+      g.lineTo(rx + w / 2 + (k % 2 ? 4 : -4), ry + k * 8); g.stroke();
+    }
+  }
+  g.restore(); g.globalAlpha = 1;
+  // v15 foreground deck rail in FRONT of the cast: the nearest ferry
+  // layer, so passengers stand behind a rail instead of on a flat stage.
+  {
+    const L = scene.layout || { dx: 0, dy: 0, sx: 1 };
+    g.save();
+    g.translate(300 + (L.flip ? -L.dx : L.dx), 330 + L.dy);
+    g.scale(L.flip ? -L.sx : L.sx, 1); g.translate(-300, -330);
+    g.strokeStyle = 'rgba(16,18,44,0.92)'; g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(64, 324); g.lineTo(536, 324); g.stroke();
+    g.strokeStyle = 'rgba(255,214,140,0.75)'; g.lineWidth = 1.8;
+    g.beginPath(); g.moveTo(64, 322.4); g.lineTo(536, 322.4); g.stroke();
+    g.strokeStyle = 'rgba(16,18,44,0.92)'; g.lineWidth = 3.4;
+    for (let x = 78; x <= 528; x += 30) { g.beginPath(); g.moveTo(x, 324); g.lineTo(x, 338); g.stroke(); }
+    g.restore();
+  }
   // nearest foreground layer: big dock lanterns + rope rail framing the
   // water, identical on both manifests (density, not a difference).
   for (const fx of [30, PW - 30]) {
