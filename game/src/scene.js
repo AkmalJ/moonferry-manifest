@@ -51,7 +51,7 @@ function buildItems(crossing) {
       label: species[v] + ' passenger', variant: v,
       // v13: cast ~17% larger than v12 (avg s 1.25 -> 1.46), shoulders
       // overlapping like the winners' casts; heads read at 640px.
-      s: 1.28 + ((i * 7 + crossing.leg) % 5) * 0.09,
+      s: 1.36 + ((i * 7 + crossing.leg) % 5) * 0.09, // v24 cast bigger vs clean houses
     });
   }
   add('cat', flipBank ? 112 : 486, 330, { c1: '#f4a259', label: 'ship cat' });
@@ -247,6 +247,97 @@ function gloss(g, x, y, w, h) { g.save(); g.globalAlpha = 0.18; g.fillStyle = '#
 function shadow(g, x, y, w) { g.save(); g.globalAlpha = 0.20; g.fillStyle = '#060a24'; g.beginPath(); g.ellipse(x, y, w, w * 0.20, 0, 0, 7); g.fill(); g.restore(); }
 
 export function drawBackdrop(g, route, seed, t) {
+  // v24 DRASTIC CLEAN ARCHITECTURE: one readable row of tall harbour
+  // houses behind the ferry (flat volumetric faces, gridded lit windows,
+  // stepped/gabled roofs), a stone quay, and calm water. The old stacked
+  // hills/village/set-piece/foreground clutter is retired below the
+  // return: rank 254 said visual class, not depth, was the gap, and the
+  // benchmark lesson is clean architecture + neat HUD, not more layers.
+  const sky2 = g.createLinearGradient(0, 0, 0, 342);
+  sky2.addColorStop(0, route.sky[0]); sky2.addColorStop(0.62, route.sky[1]); sky2.addColorStop(1, route.sky[2]);
+  g.fillStyle = sky2; g.fillRect(0, 0, PW, 342);
+  const sr2 = rng(seed * 41 + 7);
+  for (let i = 0; i < 38; i++) {
+    g.globalAlpha = 0.3 + sr2() * 0.6; g.fillStyle = '#fff8d6';
+    g.beginPath(); g.arc(sr2() * PW, sr2() * 150, 0.7 + sr2() * 1.5, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+  // harbour house row: seven tall faces, route palette, volumetric side
+  const PALETTES = [
+    ['#31517d', '#8c3b34', '#c9862b', '#3d6b5e', '#7d3158', '#2e5e7e', '#96683e'],
+    ['#6b2d3a', '#a85a2e', '#4a3a5e', '#8c3b34', '#31517d', '#7a4a2e', '#5e2d4e'],
+    ['#2e5e7e', '#7fb3d5', '#31517d', '#4a7d9e', '#8c5a7d', '#3d6b8e', '#5e8eb0'],
+    ['#1e4d3f', '#7d3158', '#b96a1e', '#31517d', '#2e6b4f', '#8c2f39', '#3d5e4e'],
+    ['#8c3b5e', '#c96a7d', '#5e3a6b', '#a63d5c', '#31517d', '#b96a4a', '#6b2d4e'],
+    ['#3a2d6b', '#5e60ce', '#2d3a7d', '#6b3a8c', '#31517d', '#4a2d8c', '#2e5e7e'],
+  ];
+  const pal = PALETTES[route.landmark === 'lighthouse' ? 0 : route.landmark === 'windmill' ? 1 : route.landmark === 'dome' ? 2 : route.landmark === 'bridge' ? 3 : route.landmark === 'pagoda' ? 4 : 5];
+  const hr = rng(seed * 53 + 11);
+  let hx = -6;
+  for (let i = 0; i < 7; i++) {
+    const w = 82 + ((i * 37 + seed) % 3) * 7, h = 178 + ((i * 53 + seed * 7) % 5) * 17, top = 342 - h;
+    const wall = pal[i % pal.length];
+    // volumetric side face (right strip, darker) + main face
+    g.fillStyle = shade(wall, -38); g.fillRect(hx + w - 13, top + 8, 13, h - 8);
+    g.fillStyle = wall; g.fillRect(hx, top, w - 13, h);
+    g.strokeStyle = 'rgba(5,8,30,0.95)'; g.lineWidth = 3;
+    g.strokeRect(hx, top, w, h);
+    g.beginPath(); g.moveTo(hx + w - 13, top + 8); g.lineTo(hx + w - 13, 342); g.stroke();
+    // roof: gabled / stepped / flat by house, route trim
+    g.fillStyle = shade(wall, -52); g.strokeStyle = 'rgba(5,8,30,0.95)'; g.lineWidth = 3; g.lineJoin = 'round';
+    g.beginPath();
+    if (i % 3 === 0) { g.moveTo(hx - 4, top); g.lineTo(hx + w / 2, top - 34); g.lineTo(hx + w + 4, top); }
+    else if (i % 3 === 1) { g.moveTo(hx - 3, top); g.lineTo(hx + 12, top); g.lineTo(hx + 12, top - 15); g.lineTo(hx + w - 25, top - 15); g.lineTo(hx + w - 25, top - 29); g.lineTo(hx + w - 13, top - 29); g.lineTo(hx + w - 13, top); g.lineTo(hx + w + 3, top); }
+    else { g.moveTo(hx - 4, top); g.lineTo(hx + 16, top - 22); g.lineTo(hx + w - 29, top - 22); g.lineTo(hx + w + 4, top); }
+    g.closePath(); g.fill(); g.stroke();
+    // chimney on some roofs
+    if (i % 2 === 0) { g.fillStyle = shade(wall, -30); g.fillRect(hx + w - 34, top - 38, 11, 24); g.strokeRect(hx + w - 34, top - 38, 11, 24); }
+    // gridded windows: lit warm or dark glass, white frame, neat rows
+    const cols = 3, rows = Math.floor((h - 58) / 34);
+    for (let ry = 0; ry < rows; ry++) for (let cx2 = 0; cx2 < cols; cx2++) {
+      const wx = hx + 10 + cx2 * ((w - 36) / cols), wy = top + 16 + ry * 34;
+      const lit = hr() > 0.38;
+      g.fillStyle = lit ? '#ffd98a' : 'rgba(16,24,58,0.92)';
+      g.fillRect(wx, wy, 15, 21);
+      g.strokeStyle = 'rgba(253,243,216,0.9)'; g.lineWidth = 2; g.strokeRect(wx, wy, 15, 21);
+      g.beginPath(); g.moveTo(wx + 7.5, wy); g.lineTo(wx + 7.5, wy + 21); g.stroke();
+      if (lit) { g.fillStyle = 'rgba(255,243,196,0.9)'; g.fillRect(wx + 2, wy + 2, 5, 8); }
+    }
+    // arched door + step
+    const dx2 = hx + w / 2 - 20;
+    g.fillStyle = shade(wall, -46); g.strokeStyle = 'rgba(5,8,30,0.95)'; g.lineWidth = 2.6;
+    g.beginPath(); g.moveTo(dx2, 342); g.lineTo(dx2, 312); g.arc(dx2 + 11, 312, 11, Math.PI, 0); g.lineTo(dx2 + 22, 342); g.closePath(); g.fill(); g.stroke();
+    circ(g, dx2 + 17, 326, 2.2, '#ffd98a', false);
+    hx += w + 2;
+  }
+  // stone quay wall under the houses
+  g.fillStyle = '#2a3049'; g.fillRect(0, 330, PW, 16);
+  g.strokeStyle = 'rgba(5,8,30,0.9)'; g.lineWidth = 2.4;
+  g.beginPath(); g.moveTo(0, 330); g.lineTo(PW, 330); g.moveTo(0, 346); g.lineTo(PW, 346); g.stroke();
+  g.strokeStyle = 'rgba(190,205,240,0.28)'; g.lineWidth = 1.6;
+  for (let x = 18; x < PW; x += 46) { g.beginPath(); g.moveTo(x, 331); g.lineTo(x, 345); g.stroke(); }
+  g.fillStyle = 'rgba(255,217,138,0.85)'; g.fillRect(0, 328, PW, 3);
+  // calm water: gradient, window reflection columns, neat wave arcs
+  const wat2 = g.createLinearGradient(0, 346, 0, PH);
+  wat2.addColorStop(0, route.water[0]); wat2.addColorStop(1, route.water[1]);
+  g.fillStyle = wat2; g.fillRect(0, 346, PW, PH - 346);
+  const wr2 = rng(seed * 61 + 3);
+  g.save(); g.lineCap = 'round';
+  for (let i = 0; i < 26; i++) {
+    const x = 14 + wr2() * (PW - 28), len = 14 + wr2() * 42;
+    g.strokeStyle = `rgba(255,217,138,${0.13 + wr2() * 0.17})`; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(x, 350); g.lineTo(x + (wr2() - 0.5) * 5, 350 + len); g.stroke();
+  }
+  for (let row = 0; row < 6; row++) {
+    const y = 372 + row * 26;
+    for (let i = 0; i < 8; i++) {
+      const x = ((i * 79 + row * 41 + Math.sin(t * 0.7 + row) * 4) % (PW + 40)) - 20;
+      g.strokeStyle = `rgba(190,230,255,${0.15 + row * 0.028})`; g.lineWidth = 2.6;
+      g.beginPath(); g.arc(x, y, 14, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+    }
+  }
+  g.restore();
+  return;
   const sky = g.createLinearGradient(0, 0, 0, 340);
   sky.addColorStop(0, route.sky[0]); sky.addColorStop(0.6, route.sky[1]); sky.addColorStop(1, route.sky[2]);
   g.fillStyle = sky; g.fillRect(0, 0, PW, 340);
@@ -817,7 +908,7 @@ const DRAW = {
     g.beginPath(); g.arc(it.x, it.y + 12, 6, Math.PI * 0.2, Math.PI * 0.8); g.stroke();
   },
   cloud(g, it) {
-    const s = it.s;
+    const s = it.s * 0.72; // v24 smaller clouds, houses read clean
     g.fillStyle = 'rgba(168,192,235,0.85)';
     for (const [dx, dy, rad] of [[-34, 6, 20], [-12, -4, 27], [14, -6, 30], [36, 5, 21], [0, 8, 26]])
       { g.beginPath(); g.arc(it.x + dx * s, it.y + dy * s + 5, rad * s, 0, 7); g.fill(); }
@@ -1317,7 +1408,7 @@ const DRAW = {
       const y = (1 - t) * (1 - t) * (it.y - 22) + 2 * (1 - t) * t * (it.y + 34) + t * t * (it.y - 22);
       g.fillStyle = it.c1 !== '#ff5d8f' ? it.c1 : cols[i % cols.length];
       g.strokeStyle = OUT; g.lineWidth = 1.8;
-      g.beginPath(); g.moveTo(x - 11, y); g.lineTo(x + 11, y); g.lineTo(x, y + 21); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(x - 8, y); g.lineTo(x + 8, y); g.lineTo(x, y + 15); g.closePath(); g.fill(); g.stroke();
     }
   },
   starCluster(g, it) {
@@ -1458,9 +1549,8 @@ export function drawPanel(g, scene, side, t) {
     for (let x = 78; x <= 528; x += 30) { g.beginPath(); g.moveTo(x, 324); g.lineTo(x, 338); g.stroke(); }
     g.restore();
   }
-  // nearest foreground layer: big dock lanterns + rope rail framing the
-  // water, identical on both manifests (density, not a difference).
-  for (const fx of [30, PW - 30]) {
+  // v24: foreground lantern/rope clutter retired for clean architecture.
+  for (const fx of []) {
     const glow = g.createRadialGradient(fx, 448, 4, fx, 448, 62);
     glow.addColorStop(0, 'rgba(255,214,110,0.75)'); glow.addColorStop(1, 'rgba(255,214,110,0)');
     g.fillStyle = glow; g.fillRect(fx - 64, 384, 128, 128);
@@ -1494,7 +1584,7 @@ export function drawPanel(g, scene, side, t) {
   // directional brushwork: strokes follow the form — long horizontal
   // sweeps in sky/water, short dabs on the ferry band — with warm impasto
   // flecks on lit edges, so the plate reads painted, not filtered.
-  for (let i = 0; i < 220; i++) {
+  for (let i = 0; i < 80; i++) { // v24 crisp: texture must not blur clean architecture
     const x = pr() * PW, y = pr() * PH;
     const band = y > 200 && y < 420;
     const len = band ? 7 + pr() * 18 : 22 + pr() * 54;
@@ -1510,7 +1600,7 @@ export function drawPanel(g, scene, side, t) {
     g.fillStyle = `rgba(255,246,214,${0.045 + pr() * 0.06})`;
     g.beginPath(); g.ellipse(x, y, 1.8 + pr() * 3, 0.9 + pr() * 1.2, (pr() - 0.5) * 0.7, 0, 7); g.fill();
   }
-  for (let i = 0; i < 180; i++) {
+  for (let i = 0; i < 50; i++) {
     g.fillStyle = pr() > 0.5 ? 'rgba(255,248,230,0.045)' : 'rgba(6,10,34,0.055)';
     g.fillRect(pr() * PW, pr() * PH, 1.3, 1.3);
   }

@@ -219,8 +219,8 @@ export function drawMarkers(g, st, px) {
     const x = px + d.x, y = 64 + d.y;
     g.save();
     g.shadowColor = 'rgba(0,0,0,0.42)'; g.shadowBlur = 3;
-    g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.arc(x, y, 27, 0, 7); g.stroke();
-    g.strokeStyle = '#f2134d'; g.lineWidth = 4.2; g.beginPath(); g.arc(x, y, 27, 0, 7); g.stroke();
+    g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, 24, 0, 7); g.stroke();
+    g.strokeStyle = '#f2134d'; g.lineWidth = 3.8; g.beginPath(); g.arc(x, y, 24, 0, 7); g.stroke();
     g.restore();
     g.beginPath(); g.arc(x + 21, y - 21, 12, 0, 7); g.fillStyle = '#f2134d'; g.fill();
     g.strokeStyle = '#fff'; g.lineWidth = 2.6; g.stroke();
