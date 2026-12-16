@@ -13,7 +13,7 @@ function buildItems(crossing) {
   const r = rng(crossing.seed);
   const route = ROUTES[crossing.route];
   const items = [];
-  const add = (type, x, y, o = {}) => items.push({ id: items.length, type, x, y, s: o.s || 1, c1: o.c1 || '#fff', c2: o.c2 || '#333', label: o.label || type, n: o.n || 0, flip: 1, rot: 0, hidden: false, dx: 0, variant: o.variant || 0, slot: o.slot !== false });
+  const add = (type, x, y, o = {}) => items.push({ id: items.length, type, x, y, s: o.s || 1, c1: o.c1 || '#fff', c2: o.c2 || '#333', label: o.label || type, n: o.n || 0, flip: 1, rot: 0, hidden: false, dx: 0, dy: 0, sx: 1, sy: 1, alpha: 1, grey: false, double: false, variant: o.variant || 0, slot: o.slot !== false });
   const J = a => (r() - 0.5) * a;
 
   // Sky cast — composition genuinely changes per route: moon bank,
@@ -40,15 +40,16 @@ function buildItems(crossing) {
   add('anchor', 478, 348, { label: 'anchor', c1: '#cfd8ea',});
   add('rope', 128, 344, { label: 'rope coil', c1: '#c9a86a',});
 
-  // Passenger cast on deck (8) — hats, ears, scarves, species variety
+  // Passenger cast on deck (8), BIG like the winners' casts — hats, ears,
+  // scarves, species variety, shoulders nearly touching.
   const species = ['human', 'owl', 'fox', 'human', 'cat', 'human', 'frog', 'bear'];
   for (let i = 0; i < 8; i++) {
     const v = (i + crossing.route * 3) % 8; // cast order rotates per route
-    add('passenger', 166 + i * 38.5 + J(4), 330, {
+    add('passenger', 158 + i * 40.5 + J(3), 330, {
       c1: COATS[(i * 3 + crossing.leg + crossing.route) % COATS.length],
       c2: SKINS[(i + crossing.route) % SKINS.length],
       label: species[v] + ' passenger', variant: v,
-      s: 0.86 + ((i * 7 + crossing.leg) % 5) * 0.075, // real height variety
+      s: 1.08 + ((i * 7 + crossing.leg) % 5) * 0.085, // real height variety
     });
   }
   add('cat', flipBank ? 112 : 486, 330, { c1: '#f4a259', label: 'ship cat' });
@@ -96,7 +97,36 @@ const TELL_PHRASE = {
   mirrored: l => `the ${l} mirrored`,
   moved: l => `the ${l} moved along`,
   inverted: l => `the ${l} flipped upside down`,
+  enlarged: l => `the ${l} grew larger`,
+  shrunk: l => `the ${l} shrank smaller`,
+  faded: l => `the ${l} faded pale`,
+  tilted: l => `the ${l} tilted over`,
+  lifted: l => `the ${l} floated up`,
+  doubled: l => `the ${l} was painted twice`,
+  stretched: l => `the ${l} stretched taller`,
+  greyed: l => `the ${l} lost its colour`,
 };
+export const phraseFor = (tell, label) => TELL_PHRASE[tell](label);
+
+// One real visible transform per tell kind — shared by generation and by
+// the codex proof cards, so the codex shows exactly what the game does.
+export function applyTell(it, tell, k = 0) {
+  if (tell === 'recoloured') it.c1 = altOf(it.c1);
+  else if (tell === 'vanished') it.hidden = true;
+  else if (tell === 'turned' || tell === 'mirrored') it.flip = -1;
+  else if (tell === 'counted') it.n = Math.max(1, (it.n || 3) + (k % 2 ? 1 : -1));
+  else if (tell === 'moved') it.dx = it.x < PW / 2 ? 40 : -40;
+  else if (tell === 'inverted') it.rot = Math.PI;
+  else if (tell === 'enlarged') { it.sx = 1.5; it.sy = 1.5; }
+  else if (tell === 'shrunk') { it.sx = 0.6; it.sy = 0.6; }
+  else if (tell === 'faded') it.alpha = 0.32;
+  else if (tell === 'tilted') it.rot = 0.42;
+  else if (tell === 'lifted') it.dy = -38;
+  else if (tell === 'doubled') it.double = true;
+  else if (tell === 'stretched') { it.sx = 0.82; it.sy = 1.55; }
+  else if (tell === 'greyed') it.grey = true;
+  if (it.type === 'moon' && tell !== 'vanished') it.variant = (it.variant + 1) % 4;
+}
 
 export function buildCrossing(crossing) {
   const { items, route } = buildItems(crossing);
@@ -108,16 +138,20 @@ export function buildCrossing(crossing) {
   // countable group, turned/mirrored needs an asymmetric silhouette.
   const signs = FERRYMEN[crossing.culprit].signs;
   const others = TELLS.map(t => t.id).filter(id => !signs.includes(id));
+  // rotate the 8 non-signature slots through all 14 other kinds so every
+  // one of the 16 kinds genuinely occurs across the 36 crossings.
+  const rot = (crossing.index * 5) % others.length;
+  const rotated = others.map((_, i) => others[(rot + i) % others.length]);
   const tellList = [
     ...Array(5).fill(signs[0]), ...Array(5).fill(signs[1]),
-    others[0], others[0], others[1], others[1], others[2], others[3], others[4], others[5],
+    ...rotated.slice(0, 8),
   ];
   const GROUPS = ['bulbs', 'portholes', 'smoke', 'bunting', 'starCluster', 'deckLamps'];
   const ASYM = ['passenger', 'cat', 'flag', 'bird', 'fish', 'umbrella', 'telescope', 'landmark', 'sign', 'lampPost', 'moon', 'shooting'];
   const pool = slots.map(i => i.id);
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   const restrict = t => t === 'counted' ? 0 : (t === 'turned' || t === 'mirrored') ? 1 : 2;
-  const YOFF0 = { passenger: -42, crate: -20, dockCrate: -20, barrel: -21, sack: -18, cat: -26, lampPost: -40, reeds: -42, umbrella: -18, telescope: -6, chimney: -10, anchor: -6, buoy: -6, bunting: 6, deckLamps: -8 };
+  const YOFF0 = { passenger: -54, crate: -20, dockCrate: -20, barrel: -21, sack: -18, cat: -26, lampPost: -40, reeds: -42, umbrella: -18, telescope: -6, chimney: -10, anchor: -6, buoy: -6, bunting: 6, deckLamps: -8 };
   const centre = id => ({ x: items[id].x, y: items[id].y + (YOFF0[items[id].type] || 0) });
   const picked = [];
   const pairs = [...tellList].sort((a, b) => restrict(a) - restrict(b)).map(tell => {
@@ -125,6 +159,9 @@ export function buildCrossing(crossing) {
       const type = items[id].type;
       if (tell === 'counted') return GROUPS.includes(type);
       if (tell === 'turned' || tell === 'mirrored') return ASYM.includes(type);
+      // shape/opacity tells need a single solid object, not a group field
+      if (['enlarged', 'shrunk', 'faded', 'tilted', 'lifted', 'doubled', 'stretched', 'greyed'].includes(tell))
+        return !GROUPS.includes(type) && !['reflection', 'mast', 'landmark'].includes(type);
       return true;
     };
     const spaced = (id, min) => picked.every(p => Math.hypot(centre(id).x - centre(p).x, centre(id).y - centre(p).y) >= min);
@@ -140,26 +177,19 @@ export function buildCrossing(crossing) {
   const chosen = pairs.map(p => p.id);
 
   const right = items.map(i => ({ ...i }));
-  const YOFF = { passenger: -42, crate: -20, dockCrate: -20, barrel: -21, sack: -18, cat: -26, lampPost: -40, reeds: -42, umbrella: -18, telescope: -6, chimney: -10, anchor: -6, lifering: 0, buoy: -6, fish: 0, bunting: 6, deckLamps: -8 };
+  const YOFF = { passenger: -54, crate: -20, dockCrate: -20, barrel: -21, sack: -18, cat: -26, lampPost: -40, reeds: -42, umbrella: -18, telescope: -6, chimney: -10, anchor: -6, lifering: 0, buoy: -6, fish: 0, bunting: 6, deckLamps: -8 };
   const diffs = pairs.map(({ id, tell }, k) => {
     const it = right[id];
-    if (tell === 'recoloured') it.c1 = altOf(it.c1);
-    else if (tell === 'vanished') it.hidden = true;
-    else if (tell === 'swapped') {
+    if (tell === 'swapped') {
       const other = right.find(o => o.type === it.type && o.id !== it.id && !chosen.includes(o.id))
         || right[chosen[(k + 5) % chosen.length]];
       const tx = it.x; it.x = other.x; other.x = tx;
-    }
-    else if (tell === 'turned') it.flip = -1;
-    else if (tell === 'counted') it.n = Math.max(1, (it.n || 3) + (k % 2 ? 1 : -1));
-    else if (tell === 'mirrored') it.flip = -1;
-    else if (tell === 'moved') it.dx = it.x < PW / 2 ? 40 : -40;
-    else if (tell === 'inverted') it.rot = Math.PI;
-    if (it.type === 'moon') it.variant = (it.variant + 1) % 4;
-    return { id, tell, type: it.type, label: it.label, phrase: TELL_PHRASE[tell](it.label), x: it.x + (it.dx || 0), y: it.y + (YOFF[it.type] || 0), r: 36 };
+      if (it.type === 'moon') it.variant = (it.variant + 1) % 4;
+    } else applyTell(it, tell, k);
+    return { id, tell, type: it.type, label: it.label, phrase: TELL_PHRASE[tell](it.label), x: it.x + (it.dx || 0), y: it.y + (it.dy || 0) + (YOFF[it.type] || 0), r: 38 };
   });
   // swapped partners moved too: refresh diff coords from right items
-  diffs.forEach(d => { const it = right[d.id]; d.x = it.x + (it.dx || 0); d.y = it.y + (YOFF[it.type] || 0); });
+  diffs.forEach(d => { const it = right[d.id]; d.x = it.x + (it.dx || 0); d.y = it.y + (it.dy || 0) + (YOFF[it.type] || 0); });
   return { route, left: items, right, diffs };
 }
 
@@ -830,15 +860,80 @@ export function drawPanel(g, scene, side, t) {
   for (const it of sorted) {
     if (!hullDrawn && (layer[it.type] || 8) >= 4) { drawFerryHull(g, scene.route); hullDrawn = true; }
     if (it.hidden) continue;
-    g.save();
-    g.translate(it.x + (it.dx || 0), it.y);
-    if (it.rot) g.rotate(it.rot);
-    if (it.flip < 0) g.scale(-1, 1);
-    g.translate(-it.x, -it.y);
-    DRAW[it.type](g, it, scene.route);
-    g.restore();
+    const paint = (ox, oy, alpha) => {
+      g.save();
+      g.globalAlpha = alpha;
+      if (it.grey) g.filter = 'grayscale(1)';
+      g.translate(it.x + (it.dx || 0) + ox, it.y + (it.dy || 0) + oy);
+      if (it.rot) g.rotate(it.rot);
+      g.scale((it.flip < 0 ? -1 : 1) * (it.sx || 1), it.sy || 1);
+      g.translate(-it.x, -it.y);
+      DRAW[it.type](g, it, scene.route);
+      g.restore();
+    };
+    if (it.double) paint(34, -14, 0.92); // painted twice, offset twin
+    paint(0, 0, it.alpha == null ? 1 : it.alpha);
   }
   if (!hullDrawn) drawFerryHull(g, scene.route);
+  // nearest foreground layer: big dock lanterns + rope rail framing the
+  // water, identical on both manifests (density, not a difference).
+  for (const fx of [30, PW - 30]) {
+    const glow = g.createRadialGradient(fx, 448, 4, fx, 448, 62);
+    glow.addColorStop(0, 'rgba(255,214,110,0.75)'); glow.addColorStop(1, 'rgba(255,214,110,0)');
+    g.fillStyle = glow; g.fillRect(fx - 64, 384, 128, 128);
+    g.strokeStyle = '#26304e'; g.lineWidth = 7; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(fx, PH); g.lineTo(fx, 466); g.stroke();
+    g.fillStyle = '#ffd98a'; rr(g, fx - 15, 428, 30, 38, 8); g.fill();
+    g.strokeStyle = OUT; g.lineWidth = 2.6; g.stroke();
+    g.fillStyle = '#26304e'; g.beginPath(); g.moveTo(fx - 19, 428); g.lineTo(fx, 412); g.lineTo(fx + 19, 428); g.closePath(); g.fill();
+    circ(g, fx, 447, 8, '#fff3c4', false);
+  }
+  g.strokeStyle = 'rgba(232,207,158,0.85)'; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(30, 492); g.quadraticCurveTo(300, 528, PW - 30, 492); g.stroke();
+  g.strokeStyle = 'rgba(90,60,30,0.9)'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(30, 496); g.quadraticCurveTo(300, 532, PW - 30, 496); g.stroke();
   // paper manifest frame inner line
   g.strokeStyle = 'rgba(255,238,194,0.5)'; g.lineWidth = 2; g.strokeRect(5, 5, PW - 10, PH - 10);
+}
+
+// Codex proof: draw one real item before/after a tell, using the same
+// DRAW + applyTell the game itself uses. Returns the example label.
+const CODEX_ICON = {
+  recoloured: ['passenger', '#e4572e', 'owl passenger', 1], vanished: ['lampPost', '#ffd98a', 'dock lantern', 0],
+  swapped: ['crate', '#b07d4f', 'cargo crate', 0], turned: ['flag', '#ffd23f', 'ferry flag', 0],
+  counted: ['bulbs', '#ffd23f', 'lantern string', 0], mirrored: ['fish', '#7fd8e8', 'jumping fish', 0],
+  moved: ['buoy', '#ff6b5e', 'buoy', 0], inverted: ['umbrella', '#ffd23f', 'umbrella', 0],
+  enlarged: ['cat', '#f4a259', 'ship cat', 0], shrunk: ['barrel', '#8a5a34', 'barrel', 0],
+  faded: ['moon', '#ffedb3', 'moon', 0], tilted: ['sign', '#ffb84d', 'name board', 0],
+  lifted: ['sack', '#c9b18c', 'mail sack', 0], doubled: ['lifering', '#ff6b5e', 'life ring', 0],
+  stretched: ['passenger', '#2e86ab', 'frog passenger', 6], greyed: ['passenger', '#bc4b8c', 'fox passenger', 2],
+};
+export function drawTellExample(g, tell, x, y, after) {
+  const [type, c1, label, variant] = CODEX_ICON[tell];
+  const it = { id: 0, type, x: 0, y: 0, s: 1.05, c1, c2: '#f2c79b', label, n: 7, flip: 1, rot: 0, hidden: false, dx: 0, dy: 0, sx: 1, sy: 1, alpha: 1, grey: false, double: false, variant, slot: true };
+  // anchor each icon type so it sits centred in its codex cell
+  const anchorY = { passenger: 44, lampPost: 36, crate: 24, flag: 4, bulbs: 24, fish: 0, buoy: 8, umbrella: 16, cat: 26, barrel: 24, moon: 0, sign: 0, sack: 36, lifering: 0 }[type] || 0;
+  if (type === 'bulbs') { // lantern string is drawn at panel coords: recentre
+    g.save(); g.translate(x, y); g.scale(0.55, 0.55); g.translate(-300, -184);
+    if (after) applyTell(it, tell, 1);
+    if (!it.hidden) DRAW.bulbs(g, it, ROUTES[0]);
+    g.restore(); return label;
+  }
+  if (after) {
+    if (tell === 'swapped') it.dx = 26;
+    else applyTell(it, tell, 1);
+  }
+  const paint = (ox, oy, alpha) => {
+    g.save(); g.globalAlpha = alpha;
+    if (it.grey) g.filter = 'grayscale(1)';
+    g.translate(x + (it.dx || 0) + ox, y + anchorY + (it.dy || 0) + oy);
+    if (it.rot) g.rotate(it.rot);
+    const fit = tell === 'enlarged' || tell === 'stretched' ? 0.66 : type === 'sign' ? 0.76 : 0.92;
+    g.scale((it.flip < 0 ? -1 : 1) * (it.sx || 1) * fit, (it.sy || 1) * fit);
+    DRAW[type](g, it, ROUTES[0]);
+    g.restore();
+  };
+  if (it.double) paint(30, -12, 0.92);
+  if (!it.hidden) paint(0, 0, it.alpha);
+  return label;
 }

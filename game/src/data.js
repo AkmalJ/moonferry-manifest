@@ -1,15 +1,35 @@
 // MOONFERRY MANIFEST — data: routes, ferrymen, tell kinds, seeded crossings.
-// 36 crossings (6 routes x 6), 18 misprints each = 648 proven differences.
+// 36 crossings (6 routes x 6), 18 misprints each = 648 proven differences,
+// 16 tell kinds (every one a real visible transform, counted in the codex),
+// 6 crossing modes that change the rules, 6 ferrymen to accuse.
 
 export const TELLS = [
-  { id: 'recoloured', label: 'RECOLOURED', color: '#ff5d8f' },
-  { id: 'vanished',   label: 'VANISHED',   color: '#4dd8ff' },
-  { id: 'swapped',    label: 'SWAPPED',    color: '#ffd23f' },
-  { id: 'turned',     label: 'TURNED',     color: '#8dff6a' },
-  { id: 'counted',    label: 'COUNTED',    color: '#ff9f43' },
-  { id: 'mirrored',   label: 'MIRRORED',   color: '#c792ff' },
-  { id: 'moved',      label: 'MOVED',      color: '#4dffc3' },
-  { id: 'inverted',   label: 'INVERTED',   color: '#ff6b5e' },
+  { id: 'recoloured', label: 'RECOLOURED', short: 'RECOL', color: '#ff5d8f' },
+  { id: 'vanished',   label: 'VANISHED',   short: 'VANISH', color: '#4dd8ff' },
+  { id: 'swapped',    label: 'SWAPPED',    short: 'SWAP',  color: '#ffd23f' },
+  { id: 'turned',     label: 'TURNED',     short: 'TURNED',   color: '#8dff6a' },
+  { id: 'counted',    label: 'COUNTED',    short: 'COUNTED',  color: '#ff9f43' },
+  { id: 'mirrored',   label: 'MIRRORED',   short: 'MIRROR', color: '#c792ff' },
+  { id: 'moved',      label: 'MOVED',      short: 'MOVED',    color: '#4dffc3' },
+  { id: 'inverted',   label: 'INVERTED',   short: 'INVERT', color: '#ff6b5e' },
+  { id: 'enlarged',   label: 'ENLARGED',   short: 'ENLARG', color: '#ffe95e' },
+  { id: 'shrunk',     label: 'SHRUNK',     short: 'SHRUNK',   color: '#7fd8e8' },
+  { id: 'faded',      label: 'FADED',      short: 'FADED',    color: '#ffb3c7' },
+  { id: 'tilted',     label: 'TILTED',     short: 'TILTED',   color: '#aef2b0' },
+  { id: 'lifted',     label: 'LIFTED',     short: 'LIFTED',   color: '#ffd98a' },
+  { id: 'doubled',    label: 'DOUBLED',    short: 'DOUBLE',  color: '#ff8a7a' },
+  { id: 'stretched',  label: 'STRETCHED',  short: 'STRETCH',  color: '#c9b8ff' },
+  { id: 'greyed',     label: 'GREYED',     short: 'GREYED',   color: '#cfd8ea' },
+];
+
+// Crossing modes: a named rule change per leg, shown in HUD and atlas.
+export const MODES = [
+  { id: 'calm',  name: 'Calm Crossing', tag: 'CALM',  time: 240, hints: 3, penalty: 5,  desc: 'standard manifest rules' },
+  { id: 'fog',   name: 'Lantern Fog',   tag: 'FOG',   time: 270, hints: 4, penalty: 5,  desc: 'fog bands drift over the arrival manifest' },
+  { id: 'rush',  name: 'Bell Rush',     tag: 'RUSH',  time: 150, hints: 3, penalty: 5,  desc: 'the bell rings early — 150 seconds' },
+  { id: 'keen',  name: 'Keen Eye',      tag: 'KEEN',  time: 240, hints: 5, penalty: 5,  desc: 'loupe starts open, five hints' },
+  { id: 'dark',  name: 'Dark Water',    tag: 'DARK',  time: 270, hints: 3, penalty: 5,  desc: 'both manifests dimmed to lantern light' },
+  { id: 'hands', name: 'Two Hands',     tag: '2 HANDS', time: 240, hints: 6, penalty: 10, desc: 'six hints, but a miss costs −10s' },
 ];
 
 export const FERRYMEN = [
@@ -50,6 +70,7 @@ export const CROSSINGS = CROSSING_NAMES.map((name, i) => ({
   name,
   route: Math.floor(i / 6),
   leg: (i % 6) + 1,
+  mode: MODES[i % 6],
   misprints: 18,
   culprit: i % 6,
   seed: 1000 + i * 137,

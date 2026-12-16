@@ -1,8 +1,8 @@
 // MOONFERRY MANIFEST — game state, input, loupe, scoring, screens.
-// 36 crossings x 18 misprints = 648, 8 tell kinds, 6 ferrymen to accuse.
+// 36 crossings x 18 misprints = 648, 16 tell kinds, 6 modes, 6 ferrymen.
 import { CROSSINGS, FERRYMEN } from './data.js';
 import { PW, PH, buildCrossing, drawPanel } from './scene.js';
-import { W, H, PANEL_L, PANEL_R, drawBackground, drawTopHud, drawPanelFrame, drawPanelRibbon, drawMarkers, drawFooter, drawPops, drawTitle, drawAtlas, drawClearModal } from './hud.js';
+import { W, H, PANEL_L, PANEL_R, TELL_COUNTS, drawBackground, drawTopHud, drawPanelFrame, drawPanelRibbon, drawMarkers, drawFooter, drawPops, drawTitle, drawAtlas, drawCodex, drawClearModal } from './hud.js';
 import { FerryAudio } from './audio.js';
 
 const canvas = document.getElementById('game');
@@ -26,9 +26,10 @@ function loadCrossing(i, keepScore = false) {
   st.scene.seed = CROSSINGS[st.crossing].seed;
   st.diffs = st.scene.diffs;
   st.found = new Set();
-  st.streak = 0; st.hints = 3; st.hintId = null; st.hintT = 0;
-  st.timeLeft = 240; st.wrong = 0; st.pops = []; st.flash = null;
-  st.accused = null; st.starsEarned = 0; st.loupe = false;
+  const mode = CROSSINGS[st.crossing].mode;
+  st.streak = 0; st.hints = mode.hints; st.hintId = null; st.hintT = 0;
+  st.timeLeft = mode.time; st.wrong = 0; st.pops = []; st.flash = null;
+  st.accused = null; st.starsEarned = 0; st.loupe = mode.id === 'keen';
   if (!keepScore) st.score = 0;
   st.screen = 'play';
   st.startedAt = performance.now();
@@ -58,10 +59,11 @@ function findDiff(d, px) {
 }
 
 function wrongClick(x, y) {
-  st.wrong++; st.streak = 0; st.timeLeft = Math.max(0, st.timeLeft - 5);
+  const penalty = CROSSINGS[st.crossing].mode.penalty;
+  st.wrong++; st.streak = 0; st.timeLeft = Math.max(0, st.timeLeft - penalty);
   st.flash = { x, y, age: 0 }; st.shake = 0.45;
   audio.wrong();
-  pop(x, y - 34, '−5s', '#ff8a7a', 26);
+  pop(x, y - 34, `−${penalty}s`, '#ff8a7a', 26);
 }
 
 function panelAt(x, y) {
@@ -97,8 +99,10 @@ function onClick(x, y) {
   if (st.screen === 'title') {
     if (inRect(x, y, st.buttons.start)) loadCrossing(st.crossing);
     else if (inRect(x, y, st.buttons.atlas)) st.screen = 'atlas';
+    else if (inRect(x, y, st.buttons.codex)) st.screen = 'codex';
     return;
   }
+  if (st.screen === 'codex') { st.screen = 'title'; return; }
   if (st.screen === 'atlas') {
     const hit = st.atlasRects.find(r => inRect(x, y, r));
     if (hit) loadCrossing(hit.index);
@@ -135,6 +139,7 @@ window.addEventListener('keydown', e => {
   else if (k === 'h') useHint();
   else if (k === 'escape') st.screen = 'title';
   else if (k === 'a' && st.screen !== 'play') st.screen = 'atlas';
+  else if (k === 'c' && st.screen !== 'play') st.screen = 'codex';
   else if (k === 'enter') {
     if (st.screen === 'title') loadCrossing(st.crossing);
     else if (st.screen === 'clear') loadCrossing(st.crossing >= 35 ? 0 : st.crossing + 1, true);
@@ -197,6 +202,30 @@ function drawPlay() {
   if (st.shake > 0) g.translate((Math.random() - 0.5) * st.shake * 14, (Math.random() - 0.5) * st.shake * 10);
   g.save(); g.translate(PANEL_L.x, 64); drawPanel(g, st.scene, 'left', st.t); g.restore();
   g.save(); g.translate(PANEL_R.x, 64); drawPanel(g, st.scene, 'right', st.t); g.restore();
+  // mode atmosphere: Lantern Fog drifts over the arrival manifest,
+  // Dark Water dims both panels to lantern light (markers stay on top).
+  const modeId = CROSSINGS[st.crossing].mode.id;
+  if (modeId === 'fog') {
+    g.save(); g.beginPath(); g.rect(PANEL_R.x, 64, PW, PH); g.clip();
+    for (let band = 0; band < 5; band++) {
+      const fy = 110 + band * 104 + Math.sin(st.t * 0.35 + band * 1.7) * 14;
+      const fog = g.createLinearGradient(0, fy - 42, 0, fy + 42);
+      fog.addColorStop(0, 'rgba(220,232,255,0)'); fog.addColorStop(0.5, 'rgba(220,232,255,0.34)'); fog.addColorStop(1, 'rgba(220,232,255,0)');
+      g.fillStyle = fog; g.fillRect(PANEL_R.x, fy - 42, PW, 84);
+    }
+    g.restore();
+  } else if (modeId === 'dark') {
+    for (const px of [PANEL_L.x, PANEL_R.x]) {
+      g.save(); g.beginPath(); g.rect(px, 64, PW, PH); g.clip();
+      g.fillStyle = 'rgba(4,6,26,0.42)'; g.fillRect(px, 64, PW, PH);
+      for (const [lx, ly] of [[300, 240], [120, 420], [480, 420]]) {
+        const glow = g.createRadialGradient(px + lx, 64 + ly, 8, px + lx, 64 + ly, 190);
+        glow.addColorStop(0, 'rgba(255,214,110,0.30)'); glow.addColorStop(1, 'rgba(255,214,110,0)');
+        g.fillStyle = glow; g.fillRect(px + lx - 190, 64 + ly - 190, 380, 380);
+      }
+      g.restore();
+    }
+  }
   drawPanelRibbon(g, PANEL_L.x, 'DEPARTURE MANIFEST');
   drawPanelRibbon(g, PANEL_R.x, 'ARRIVAL MANIFEST · 18 LIES');
   drawMarkers(g, st, PANEL_L.x);
@@ -229,6 +258,7 @@ function frame(now) {
     if (!st.scene) { st.scene = buildCrossing(CROSSINGS[0]); st.scene.seed = CROSSINGS[0].seed; st.diffs = st.scene.diffs; }
     drawTitle(g, st, st.scene);
   } else if (st.screen === 'atlas') drawAtlas(g, st);
+  else if (st.screen === 'codex') drawCodex(g, st);
   else { drawPlay(); if (st.screen === 'clear') { drawClearModal(g, st); drawPops(g, st); } }
   requestAnimationFrame(frame);
 }
@@ -260,10 +290,18 @@ function stageShot(name) {
   } else if (name === 'atlas') {
     st.screen = 'atlas'; st.crossing = 7;
     st.progress = { 0: 3, 1: 2, 2: 3, 6: 2, 7: 1 };
+  } else if (name === 'codex') {
+    loadCrossing(0); st.score = 1250;
+    spacedDiffs(7).forEach(d => st.found.add(d.id));
+    st.screen = 'codex';
   } else if (name === 'clear') {
     loadCrossing(0); st.score = 3410; st.streak = 9; st.timeLeft = 132; st.wrong = 1;
     st.diffs.forEach(d => st.found.add(d.id));
     st.starsEarned = 3; st.screen = 'clear';
+  } else if (name === 'verdict') {
+    loadCrossing(0); st.score = 3910; st.streak = 9; st.bestStreak = 12; st.timeLeft = 132; st.wrong = 1;
+    st.diffs.forEach(d => st.found.add(d.id));
+    st.starsEarned = 3; st.screen = 'clear'; st.accused = CROSSINGS[0].culprit;
   } else if (name === 'title') {
     st.screen = 'title';
   }
@@ -279,7 +317,8 @@ window.__game = {
     timeLeft: Math.round(st.timeLeft), loupe: st.loupe, accused: st.accused,
     shake: +st.shake.toFixed(2), flash: !!st.flash, audio: audio.state(),
     diffs: st.diffs.map(d => ({ id: d.id, tell: d.tell, x: Math.round(d.x), y: Math.round(d.y) })),
-    culprit: CROSSINGS[st.crossing].culprit,
+    culprit: CROSSINGS[st.crossing].culprit, mode: CROSSINGS[st.crossing].mode.id,
+    tellCounts: TELL_COUNTS,
   }),
   click: (x, y) => onClick(x, y),
   load: i => loadCrossing(i),
