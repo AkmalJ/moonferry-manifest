@@ -287,6 +287,51 @@ export function drawBackdrop(g, route, seed, t) {
   g.lineTo(PW, 340); g.closePath(); g.fill(); g.globalAlpha = 1;
   g.fillStyle = 'rgba(8,16,40,0.8)';
   for (let i = 0; i < 14; i++) { const x = 12 + i * 44 + (r() - 0.5) * 12, h = 26 + r() * 22; g.beginPath(); g.moveTo(x, 340 - h); g.lineTo(x - 9, 340); g.lineTo(x + 9, 340); g.closePath(); g.fill(); }
+  // v14: BIG route landmark silhouette on one bank — the route reads
+  // from the scene itself, not just palette (edges, cast stays clear).
+  {
+    const lx = (seed % 2) ? 52 : PW - 52, base = 342;
+    g.save(); g.fillStyle = 'rgba(7,12,36,0.88)'; g.strokeStyle = 'rgba(7,12,36,0.88)';
+    if (route.landmark === 'lighthouse') {
+      g.beginPath(); g.moveTo(lx - 26, base); g.lineTo(lx - 15, base - 168); g.lineTo(lx + 15, base - 168); g.lineTo(lx + 26, base); g.closePath(); g.fill();
+      g.fillStyle = '#ff6b5e'; g.fillRect(lx - 20, base - 128, 40, 20); g.fillRect(lx - 23, base - 66, 46, 20);
+      const beam = g.createLinearGradient(lx, base - 182, lx + (lx < 300 ? 260 : -260), base - 140);
+      beam.addColorStop(0, 'rgba(255,233,94,0.34)'); beam.addColorStop(1, 'rgba(255,233,94,0)');
+      g.fillStyle = beam; g.beginPath(); g.moveTo(lx, base - 186);
+      g.lineTo(lx + (lx < 300 ? 260 : -260), base - 168); g.lineTo(lx + (lx < 300 ? 260 : -260), base - 112); g.closePath(); g.fill();
+      circ(g, lx, base - 182, 13, '#ffe95e', false);
+    } else if (route.landmark === 'windmill') {
+      g.beginPath(); g.moveTo(lx - 30, base); g.lineTo(lx - 13, base - 138); g.lineTo(lx + 13, base - 138); g.lineTo(lx + 30, base); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,233,201,0.92)'; g.lineWidth = 7; g.lineCap = 'round';
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.6; g.beginPath(); g.moveTo(lx, base - 152); g.lineTo(lx + Math.cos(a) * 58, base - 152 + Math.sin(a) * 58); g.stroke(); }
+      circ(g, lx, base - 152, 9, '#ffd98a', false);
+    } else if (route.landmark === 'dome') {
+      g.fillRect(lx - 44, base - 74, 88, 74);
+      g.fillStyle = '#d9edf9'; g.beginPath(); g.arc(lx, base - 74, 46, Math.PI, 0); g.fill();
+      g.strokeStyle = '#aee9ff'; g.lineWidth = 8; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(lx + 10, base - 108); g.lineTo(lx + (lx < 300 ? 62 : -62), base - 158); g.stroke();
+      g.fillStyle = '#ffe95e'; for (const wx of [-26, 0, 26]) g.fillRect(lx + wx - 6, base - 44, 12, 16);
+    } else if (route.landmark === 'bridge') {
+      g.lineWidth = 17; g.beginPath(); g.arc(300, 430, 318, Math.PI * 1.16, Math.PI * 1.84); g.stroke();
+      g.lineWidth = 6; for (let k = -4; k <= 4; k++) { const bx = 300 + k * 62; g.beginPath(); g.moveTo(bx, 150 + Math.abs(k) * 17); g.lineTo(bx, 232 + Math.abs(k) * 8); g.stroke(); }
+      for (let k = -4; k <= 4; k++) circ(g, 300 + k * 62, 146 + Math.abs(k) * 17, 6, '#ffd98a', false);
+    } else if (route.landmark === 'pagoda') {
+      for (let tier = 0; tier < 4; tier++) {
+        const w = 96 - tier * 19, yy = base - tier * 44;
+        g.fillStyle = 'rgba(7,12,36,0.9)'; g.fillRect(lx - w / 3, yy - 36, (w * 2) / 3, 36);
+        g.fillStyle = '#c94f72'; g.beginPath(); g.moveTo(lx - w / 2 - 8, yy - 34);
+        g.quadraticCurveTo(lx, yy - 58, lx + w / 2 + 8, yy - 34); g.quadraticCurveTo(lx, yy - 44, lx - w / 2 - 8, yy - 34); g.fill();
+        g.fillStyle = '#ffd98a'; g.fillRect(lx - 7, yy - 26, 14, 18);
+      }
+    } else {
+      g.lineWidth = 13; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(lx, base); g.lineTo(lx, base - 196); g.lineTo(lx + (lx < 300 ? 128 : -128), base - 196); g.stroke();
+      g.lineWidth = 5; g.beginPath(); g.moveTo(lx + (lx < 300 ? 96 : -96), base - 196); g.lineTo(lx + (lx < 300 ? 96 : -96), base - 138); g.stroke();
+      g.fillStyle = '#b07d4f'; g.fillRect(lx + (lx < 300 ? 74 : -118), base - 138, 44, 36);
+      circ(g, lx, base - 196, 8, '#ff5d8f', false);
+    }
+    g.restore();
+  }
   // shoreline village: lit windows along both banks
   for (let i = 0; i < 11; i++) {
     const x = 8 + i * 56 + (r() - 0.5) * 14, w = 30 + r() * 16, h = 20 + r() * 26;
@@ -1103,13 +1148,13 @@ export function drawPanel(g, scene, side, t) {
   // directional brushwork: strokes follow the form — long horizontal
   // sweeps in sky/water, short dabs on the ferry band — with warm impasto
   // flecks on lit edges, so the plate reads painted, not filtered.
-  for (let i = 0; i < 340; i++) {
+  for (let i = 0; i < 560; i++) {
     const x = pr() * PW, y = pr() * PH;
     const band = y > 200 && y < 420;
     const len = band ? 7 + pr() * 18 : 22 + pr() * 54;
     const warm = pr() > 0.52;
-    g.strokeStyle = warm ? `rgba(255,238,196,${0.05 + pr() * 0.06})` : `rgba(6,10,38,${0.06 + pr() * 0.07})`;
-    g.lineWidth = 2.4 + pr() * 4.6; g.lineCap = 'round';
+    g.strokeStyle = warm ? `rgba(255,238,196,${0.07 + pr() * 0.08})` : `rgba(6,10,38,${0.08 + pr() * 0.09})`;
+    g.lineWidth = 2.6 + pr() * 5.4; g.lineCap = 'round';
     g.beginPath(); g.moveTo(x, y);
     g.quadraticCurveTo(x + len / 2, y + (pr() - 0.5) * (band ? 9 : 4), x + len, y + (pr() - 0.5) * 6);
     g.stroke();

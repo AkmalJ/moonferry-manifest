@@ -591,6 +591,32 @@ export function drawAtlas(g, st) {
       g.lineWidth = 1.8; g.beginPath(); g.moveTo(lx - 24, base - 48); g.lineTo(lx - 24, base - 32); g.stroke();
       g.fillStyle = '#b07d4f'; g.fillRect(lx - 31, base - 32, 14, 12);
     }
+    // v14: per-leg sky event so cards differ beyond palette — aurora
+    // band, meteor, cloud bank or bird flock by leg.
+    if (c.leg % 4 === 0) {
+      g.save(); g.globalAlpha = 0.28; g.fillStyle = route.accent;
+      g.beginPath(); g.moveTo(x, y + 30);
+      for (let hx = 0; hx <= tw; hx += 16) g.lineTo(x + hx, y + 16 + Math.sin(hx * 0.09 + c.seed) * 7);
+      for (let hx = tw; hx >= 0; hx -= 16) g.lineTo(x + hx, y + 34 + Math.sin(hx * 0.09 + c.seed) * 7);
+      g.closePath(); g.fill(); g.restore();
+    } else if (c.leg % 4 === 1) {
+      g.strokeStyle = 'rgba(255,246,201,0.95)'; g.lineWidth = 2.6; g.lineCap = 'round';
+      const mxp = x + 30 + (c.leg % 3) * 18;
+      g.beginPath(); g.moveTo(mxp - 34, y + 8); g.lineTo(mxp, y + 22); g.stroke();
+      g.fillStyle = '#fff6c9'; g.beginPath(); g.arc(mxp, y + 22, 3, 0, 7); g.fill();
+    } else if (c.leg % 4 === 2) {
+      g.fillStyle = 'rgba(244,248,255,0.88)';
+      for (const [cx, cy, cr] of [[26, 20, 13], [42, 15, 16], [58, 21, 12]]) {
+        g.beginPath(); g.ellipse(x + cx + (c.leg % 3) * 6, y + cy, cr, cr * 0.55, 0, 0, 7); g.fill();
+      }
+    } else {
+      g.strokeStyle = 'rgba(10,14,38,0.9)'; g.lineWidth = 2.2; g.lineCap = 'round';
+      for (let bd = 0; bd < 4; bd++) {
+        const bx = x + 18 + bd * 17 + (c.leg % 3) * 4, by = y + 14 + (bd % 2) * 9;
+        g.beginPath(); g.arc(bx - 5, by, 5, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+        g.beginPath(); g.arc(bx + 5, by, 5, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+      }
+    }
     // ferry with this crossing's cast colours + lantern string;
     // heading flips and scale breathes by leg (composition variety)
     // v13: ferry fills the card (scale 0.8-0.92 -> 0.98-1.08), cabin is
