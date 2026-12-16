@@ -64,46 +64,45 @@ const MODE_SHORT = {
 export function drawTopHud(g, st) {
   const c = CROSSINGS[st.crossing], route = ROUTES[c.route];
   plaque(g, 14, 8, 1252, 50);
-  // zoned cells with dividers: title | mode | counter | time | score | streak/hints | controls
-  g.strokeStyle = 'rgba(255,214,140,0.28)'; g.lineWidth = 1.4;
-  for (const dx of [436, 592, 688, 796, 912, 1036]) {
-    g.beginPath(); g.moveTo(dx, 15); g.lineTo(dx, 51); g.stroke();
+  // v7 simple grid, four zones only: title+mode | giant counter | time+score | controls.
+  // Streak/hints/miss live in the footer; nothing competes with the counter.
+  g.strokeStyle = 'rgba(255,214,140,0.22)'; g.lineWidth = 1.4;
+  for (const dx of [452, 726, 956]) {
+    g.beginPath(); g.moveTo(dx, 16); g.lineTo(dx, 50); g.stroke();
   }
-  text(g, 'MOONFERRY MANIFEST', 34, 23, 20, GOLD);
-  text(g, `${route.name} · Crossing ${st.crossing + 1}/36 · “${c.name}”`, 34, 44, 13, '#dbe4ff', 'left', 'normal');
-  // mode cell: chip on top, short rule below, both centred in the cell
-  g.fillStyle = 'rgba(255,93,143,0.30)'; rr(g, 462, 12, 104, 23, 11.5); g.fill();
-  g.strokeStyle = '#ff5d8f'; g.lineWidth = 1.8; rr(g, 462, 12, 104, 23, 11.5); g.stroke();
-  text(g, `✦ ${c.mode.tag}`, 514, 24, 13.5, '#ffe3ee', 'center');
-  text(g, MODE_SHORT[c.mode.id], 514, 46, 11, '#ffb3c7', 'center', 'normal');
-  // giant counter medallion, sized to sit inside the plaque (no panel overlap)
+  text(g, 'MOONFERRY MANIFEST', 34, 24, 20, GOLD);
+  text(g, `${route.name} · Crossing ${st.crossing + 1}/36 · “${c.name}”`, 34, 45, 13, '#dbe4ff', 'left', 'normal');
+  // mode chip, one line, right-aligned in the title zone
+  g.fillStyle = 'rgba(255,93,143,0.30)'; rr(g, 344, 17, 92, 32, 16); g.fill();
+  g.strokeStyle = '#ff5d8f'; g.lineWidth = 1.8; rr(g, 344, 17, 92, 32, 16); g.stroke();
+  text(g, `✦ ${c.mode.tag}`, 390, 34, 15, '#ffe3ee', 'center');
+  // giant counter pill: the one dominant number, centre of the bar
   const left = st.diffs.length - st.found.size;
   g.save();
   g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 10; g.shadowOffsetY = 3;
-  const mg = g.createRadialGradient(632, 24, 5, 640, 33, 34);
+  const mg = g.createLinearGradient(0, 13, 0, 53);
   mg.addColorStop(0, '#fff3c4'); mg.addColorStop(1, '#e8963c');
-  g.fillStyle = mg; g.beginPath(); g.arc(640, 33, 30, 0, 7); g.fill();
+  g.fillStyle = mg; rr(g, 500, 13, 178, 40, 20); g.fill();
   g.restore();
-  g.strokeStyle = INK; g.lineWidth = 3.2; g.beginPath(); g.arc(640, 33, 30, 0, 7); g.stroke();
-  g.strokeStyle = 'rgba(20,26,56,0.45)'; g.lineWidth = 1.5; g.beginPath(); g.arc(640, 33, 24.5, 0, 7); g.stroke();
-  text(g, String(left), 640, 27, 29, INK, 'center');
-  text(g, 'LEFT', 640, 47, 10.5, INK, 'center');
-  // stat cells: small caps label above, big value below, one hierarchy everywhere
+  g.strokeStyle = INK; g.lineWidth = 3; rr(g, 500, 13, 178, 40, 20); g.stroke();
+  text(g, `${left} LEFT`, 589, 34, 30, INK, 'center');
+  // time + score: label left of value, one line each zone, big values
   const mm = Math.floor(Math.max(0, st.timeLeft) / 60), ss = String(Math.floor(Math.max(0, st.timeLeft) % 60)).padStart(2, '0');
-  const cell = (cx, label, value, color = PAPER) => {
-    text(g, label, cx, 18, 10, GOLD, 'center');
-    text(g, value, cx, 41, 21, color, 'center');
-  };
-  cell(742, `TIME · MISS −${c.mode.penalty}s`, `${mm}:${ss}`, st.timeLeft < 30 ? '#ff8a7a' : PAPER);
-  cell(854, 'SCORE', st.score.toLocaleString('en-US'));
-  cell(974, 'STREAK · HINTS', `×${st.streak} · ${st.hints}`);
-  // controls cell: two aligned rows with icons; loupe row lights up when on
-  if (st.loupe) {
-    g.fillStyle = 'rgba(255,184,77,0.92)'; rr(g, 1048, 33, 204, 21, 10.5); g.fill();
-  }
-  text(g, st.muted ? '♪ SOUND OFF · M' : '♪ SOUND ON · M', 1150, 22, 13, st.muted ? '#ff8a7a' : '#9fe8c0', 'center');
-  drawMagnifierIcon(g, 1106, 42, 7.5, st.loupe ? INK : GOLD);
-  text(g, 'LOUPE · L', 1162, 44, 13.5, st.loupe ? INK : '#dbe4ff', 'center');
+  text(g, 'TIME', 792, 19, 11, GOLD, 'center');
+  text(g, `${mm}:${ss}`, 792, 42, 25, st.timeLeft < 30 ? '#ff8a7a' : PAPER, 'center');
+  text(g, 'SCORE', 892, 19, 11, GOLD, 'center');
+  text(g, st.score.toLocaleString('en-US'), 892, 42, 25, PAPER, 'center');
+  // controls: two clear pills, loupe lights up when on
+  g.fillStyle = st.muted ? 'rgba(255,138,122,0.18)' : 'rgba(159,232,192,0.14)';
+  rr(g, 972, 15, 132, 36, 18); g.fill();
+  g.strokeStyle = st.muted ? '#ff8a7a' : 'rgba(159,232,192,0.65)'; g.lineWidth = 1.8;
+  rr(g, 972, 15, 132, 36, 18); g.stroke();
+  text(g, st.muted ? '♪ OFF · M' : '♪ ON · M', 1038, 34, 15, st.muted ? '#ff8a7a' : '#9fe8c0', 'center');
+  g.fillStyle = st.loupe ? 'rgba(255,184,77,0.95)' : 'rgba(255,184,77,0.14)';
+  rr(g, 1116, 15, 134, 36, 18); g.fill();
+  g.strokeStyle = GOLD; g.lineWidth = 1.8; rr(g, 1116, 15, 134, 36, 18); g.stroke();
+  drawMagnifierIcon(g, 1146, 32, 9, st.loupe ? INK : GOLD);
+  text(g, 'LOUPE · L', 1198, 34, 15, st.loupe ? INK : '#ffeec2', 'center');
 }
 
 export function drawPanelFrame(g, px) {
@@ -247,8 +246,10 @@ export function drawFooter(g, st) {
   // two zoned halves with a divider: log + taxonomy | suspects
   g.strokeStyle = 'rgba(255,214,140,0.28)'; g.lineWidth = 1.4;
   g.beginPath(); g.moveTo(652, 602); g.lineTo(652, 702); g.stroke();
-  // manifest log (teaching): header row, then two lines with clear air
-  text(g, 'MANIFEST LOG', 34, 608, 14, GOLD);
+  // manifest log (teaching): header row, then two big lines with clear air.
+  // v7: taxonomy chips removed from footer (codex proves the 16 kinds);
+  // the freed row carries hints/streak/miss as three large pills.
+  text(g, 'MANIFEST LOG', 34, 610, 16, GOLD);
   const foundList = st.diffs.filter(d => st.found.has(d.id));
   const lastTwo = foundList.slice(-2);
   const hiding = `${st.diffs.length - foundList.length} STILL HIDING`;
@@ -258,27 +259,28 @@ export function drawFooter(g, st) {
   if (lastTwo.length) {
     lastTwo.forEach((d, i) => {
       const n = st.diffs.indexOf(d) + 1;
-      text(g, `${n}. ${d.phrase}`, 34, 628 + i * 18, 15.5, '#fff8e6');
+      text(g, `${n}. ${d.phrase}`, 34, 634 + i * 22, 18, '#fff8e6');
     });
   } else {
-    text(g, 'Two manifests, one ferry.', 34, 628, 15.5, '#fff8e6');
-    text(g, 'Spot 18 misprints before the bell.', 34, 646, 15.5, '#fff8e6');
+    text(g, 'Two manifests, one ferry.', 34, 634, 18, '#fff8e6');
+    text(g, 'Spot 18 misprints before the bell.', 34, 656, 18, '#fff8e6');
   }
-  // taxonomy chips: all 16 tell kinds, name left + count right, nothing clipped
-  TELLS.forEach((t, i) => {
-    const cx = 34 + (i % 8) * 76, cy = 656 + Math.floor(i / 8) * 25;
-    const n = st.diffs.filter(d => d.tell === t.id && st.found.has(d.id)).length;
-    const total = st.diffs.filter(d => d.tell === t.id).length;
-    g.fillStyle = total ? (n ? 'rgba(255,238,194,0.24)' : 'rgba(255,255,255,0.10)') : 'rgba(255,255,255,0.03)';
-    rr(g, cx, cy, 72, 22, 7); g.fill();
-    g.strokeStyle = total ? t.color : 'rgba(255,255,255,0.20)'; g.lineWidth = 1.8; rr(g, cx, cy, 72, 22, 7); g.stroke();
-    g.beginPath(); g.arc(cx + 8, cy + 11, 3.6, 0, 7); g.fillStyle = total ? t.color : 'rgba(255,255,255,0.28)'; g.fill();
-    const chipName = { counted: 'COUNT', turned: 'TURN', tilted: 'TILT', lifted: 'LIFT', stretched: 'STRET' }[t.id] || t.short;
-    text(g, chipName, cx + 14, cy + 11.6, 9.8, total ? '#fff8e6' : 'rgba(255,248,230,0.50)');
-    text(g, `${n}/${total}`, cx + 68, cy + 11.6, 9.8, total ? '#ffe95e' : 'rgba(255,248,230,0.50)', 'right');
+  // three large stat pills on one aligned row
+  const c = CROSSINGS[st.crossing];
+  const pills = [
+    [`HINTS ${st.hints}`, '#9fe8c0'],
+    [`STREAK ×${st.streak}`, '#ffe95e'],
+    [`MISS −${c.mode.penalty}s`, '#ff8a7a'],
+    ['16 KINDS · C', '#dbe4ff'],
+  ];
+  pills.forEach(([label, color], i) => {
+    const x = 34 + i * 152;
+    g.fillStyle = 'rgba(255,255,255,0.07)'; rr(g, x, 672, 140, 32, 16); g.fill();
+    g.strokeStyle = color; g.lineWidth = 1.8; rr(g, x, 672, 140, 32, 16); g.stroke();
+    text(g, label, x + 70, 689, 16, color, 'center');
   });
   // ferrymen suspect cards + evidence leader (second system at a glance)
-  text(g, 'WHO FORGED THE MANIFEST?', 664, 608, 13, GOLD);
+  text(g, 'WHO FORGED IT?', 664, 610, 16, GOLD);
   const evs = FERRYMEN.map((f, i) => evidenceFor(st, i));
   const lead = evs.indexOf(Math.max(...evs));
   if (evs[lead] > 0) {
@@ -293,16 +295,16 @@ export function drawFooter(g, st) {
     rr(g, cx, cy, 93, 80, 10); g.fill();
     g.strokeStyle = hot ? '#ff5d8f' : 'rgba(255,214,140,0.45)'; g.lineWidth = hot ? 2.6 : 1.6;
     rr(g, cx, cy, 93, 80, 10); g.stroke();
-    ferrymanPortrait(g, f, cx + 46.5, cy + 24, 0.82);
+    ferrymanPortrait(g, f, cx + 46.5, cy + 25, 0.68);
     if (i === lead && ev > 0) {
       g.beginPath(); g.arc(cx + 83, cy + 10, 10, 0, 7); g.fillStyle = '#ffe95e'; g.fill();
       g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke();
       text(g, '👑', cx + 83, cy + 10.5, 11, INK, 'center');
     }
-    text(g, f.name.replace(' the Clerk', ''), cx + 46.5, cy + 55, 12.5, '#fff8e6', 'center');
-    text(g, f.signs.join(' + '), cx + 46.5, cy + 66, 9.5, GOLD, 'center');
+    text(g, f.name.replace(' the Clerk', ''), cx + 46.5, cy + 55, 13.5, '#fff8e6', 'center');
+    text(g, f.signs.join(' + '), cx + 46.5, cy + 66, 10.5, GOLD, 'center');
     for (let d = 0; d < 6; d++) {
-      g.beginPath(); g.arc(cx + 21.5 + d * 10, cy + 74.5, 3.6, 0, 7);
+      g.beginPath(); g.arc(cx + 21.5 + d * 10, cy + 74, 3.4, 0, 7);
       g.fillStyle = d < ev ? '#ff5d8f' : 'rgba(255,255,255,0.22)'; g.fill();
     }
   });
