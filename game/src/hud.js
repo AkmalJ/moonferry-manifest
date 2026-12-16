@@ -449,11 +449,14 @@ export function drawPops(g, st) {
 }
 
 export function drawTitle(g, st, scene) {
-  // Dedicated title scene: full-bleed river night, the ferry crossing
-  // under a giant moon, manifest scroll and suspect row in front.
-  const sky = g.createLinearGradient(0, 0, 0, 470);
+  // Dedicated title scene (v25): a full-bleed harbour at night — clean
+  // architecture row, the ferry deck with all six ferrymen standing
+  // large in front of the cabin, title plaque left, manifest scroll
+  // and buttons below. Not a framed gameplay panel with words on top,
+  // and no BACK button on the title (Akmal, v23).
+  const sky = g.createLinearGradient(0, 0, 0, 448);
   sky.addColorStop(0, '#0a1238'); sky.addColorStop(0.62, '#1d2f6e'); sky.addColorStop(1, '#3c5a96');
-  g.fillStyle = sky; g.fillRect(0, 0, W, 470);
+  g.fillStyle = sky; g.fillRect(0, 0, W, 448);
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   for (let i = 0; i < 150; i++) { g.globalAlpha = 0.3 + rnd() * 0.7; g.fillStyle = '#fff8d6'; g.beginPath(); g.arc(rnd() * W, rnd() * 380, rnd() * 1.9 + 0.6, 0, 7); g.fill(); }
   g.globalAlpha = 1;
@@ -464,79 +467,138 @@ export function drawTitle(g, st, scene) {
     for (let x = W + 20; x >= -20; x -= 48) g.lineTo(x, 176 + band * 40 + Math.sin(x * 0.008 + band * 1.8) * 30);
     g.closePath(); g.fill(); g.restore();
   }
-  // giant moon with face + halo
-  const halo = g.createRadialGradient(1148, 104, 24, 1148, 104, 170);
-  halo.addColorStop(0, 'rgba(255,240,180,0.55)'); halo.addColorStop(1, 'rgba(255,240,180,0)');
-  g.fillStyle = halo; g.fillRect(960, -70, 340, 340);
-  g.beginPath(); g.arc(1148, 104, 68, 0, 7); g.fillStyle = '#ffedb3'; g.fill();
-  g.strokeStyle = INK; g.lineWidth = 3.4; g.stroke();
+  // moon with face + halo, fully inside the frame (v24 clipped it)
+  const halo = g.createRadialGradient(1186, 82, 18, 1186, 82, 128);
+  halo.addColorStop(0, 'rgba(255,240,180,0.5)'); halo.addColorStop(1, 'rgba(255,240,180,0)');
+  g.fillStyle = halo; g.fillRect(1052, -46, 256, 256);
+  g.beginPath(); g.arc(1186, 82, 47, 0, 7); g.fillStyle = '#ffedb3'; g.fill();
+  g.strokeStyle = INK; g.lineWidth = 3.2; g.stroke();
   g.fillStyle = '#e8d28f';
-  for (const [dx, dy, r] of [[-25, -18, 11], [23, 22, 8], [12, -33, 7], [-7, 36, 6]]) { g.beginPath(); g.arc(1148 + dx, 104 + dy, r, 0, 7); g.fill(); }
-  g.strokeStyle = '#8a6d2f'; g.lineWidth = 4; g.lineCap = 'round';
-  g.beginPath(); g.arc(1125, 104, 10, Math.PI * 0.15, Math.PI * 0.85); g.stroke();
-  g.beginPath(); g.arc(1171, 104, 10, Math.PI * 0.15, Math.PI * 0.85); g.stroke();
-  g.beginPath(); g.arc(1148, 122, 12, Math.PI * 0.2, Math.PI * 0.8); g.stroke();
-  // far shore hills + village
-  g.fillStyle = '#16244e'; g.beginPath(); g.moveTo(0, 470);
-  for (let x = 0; x <= W; x += 64) g.lineTo(x, 392 + Math.sin(x * 0.01) * 26);
-  g.lineTo(W, 470); g.closePath(); g.fill();
-  for (let i = 0; i < 22; i++) {
-    const x = 14 + i * 58 + rnd() * 16, w = 34 + rnd() * 18, h = 26 + rnd() * 34;
-    g.fillStyle = 'rgba(10,16,44,0.92)'; g.fillRect(x, 462 - h, w, h);
-    g.beginPath(); g.moveTo(x - 4, 462 - h); g.lineTo(x + w / 2, 462 - h - 15); g.lineTo(x + w + 4, 462 - h); g.closePath(); g.fill();
-    g.fillStyle = '#ffd98a';
-    for (let wy = 0; wy < 3; wy++) for (let wx = 0; wx < 3; wx++) if (rnd() > 0.4) g.fillRect(x + 6 + wx * (w / 3), 462 - h + 7 + wy * 13, 6, 7);
+  for (const [dx, dy, r] of [[-18, -13, 8], [17, 16, 6], [9, -24, 5], [-5, 26, 4.5]]) { g.beginPath(); g.arc(1186 + dx, 82 + dy, r, 0, 7); g.fill(); }
+  g.strokeStyle = '#8a6d2f'; g.lineWidth = 3.4; g.lineCap = 'round';
+  g.beginPath(); g.arc(1170, 82, 7.5, Math.PI * 0.15, Math.PI * 0.85); g.stroke();
+  g.beginPath(); g.arc(1202, 82, 7.5, Math.PI * 0.15, Math.PI * 0.85); g.stroke();
+  g.beginPath(); g.arc(1186, 95, 9, Math.PI * 0.2, Math.PI * 0.8); g.stroke();
+  // clean harbour architecture: one neat row of tall houses across the
+  // whole frame (same language as the v24 gameplay backdrop, larger),
+  // volumetric side faces, gridded lit windows, stepped/gabled roofs.
+  const housePal = ['#31517d', '#8c3b34', '#c9862b', '#3d6b5e', '#7d3158', '#2e5e7e', '#96683e', '#4a3a6e', '#6b2d3a'];
+  let hx = -8;
+  for (let i = 0; i < 9; i++) {
+    const w = 138 + ((i * 37) % 3) * 12, h = 238 + ((i * 53) % 5) * 24, top = 448 - h, wall = housePal[i];
+    g.fillStyle = shade(wall, -38); g.fillRect(hx + w - 18, top + 10, 18, h - 10);
+    g.fillStyle = wall; g.fillRect(hx, top, w - 18, h);
+    g.strokeStyle = 'rgba(5,8,30,0.95)'; g.lineWidth = 3.4;
+    g.strokeRect(hx, top, w, h);
+    g.beginPath(); g.moveTo(hx + w - 18, top + 10); g.lineTo(hx + w - 18, 448); g.stroke();
+    g.fillStyle = shade(wall, -52); g.lineJoin = 'round';
+    g.beginPath();
+    if (i % 3 === 0) { g.moveTo(hx - 5, top); g.lineTo(hx + w / 2, top - 44); g.lineTo(hx + w + 5, top); }
+    else if (i % 3 === 1) { g.moveTo(hx - 4, top); g.lineTo(hx + 16, top); g.lineTo(hx + 16, top - 20); g.lineTo(hx + w - 34, top - 20); g.lineTo(hx + w - 34, top - 38); g.lineTo(hx + w - 18, top - 38); g.lineTo(hx + w - 18, top); g.lineTo(hx + w + 4, top); }
+    else { g.moveTo(hx - 5, top); g.lineTo(hx + 22, top - 30); g.lineTo(hx + w - 40, top - 30); g.lineTo(hx + w + 5, top); }
+    g.closePath(); g.fill(); g.stroke();
+    if (i % 2 === 0) { g.fillStyle = shade(wall, -30); g.fillRect(hx + w - 46, top - 50, 14, 32); g.strokeRect(hx + w - 46, top - 50, 14, 32); }
+    const rows = Math.floor((h - 76) / 44);
+    for (let ry = 0; ry < rows; ry++) for (let cx2 = 0; cx2 < 3; cx2++) {
+      const wx = hx + 14 + cx2 * ((w - 48) / 3), wy = top + 20 + ry * 44, lit = rnd() > 0.36;
+      g.fillStyle = lit ? '#ffd98a' : 'rgba(16,24,58,0.92)';
+      g.fillRect(wx, wy, 20, 28);
+      g.strokeStyle = 'rgba(253,243,216,0.9)'; g.lineWidth = 2.2; g.strokeRect(wx, wy, 20, 28);
+      g.beginPath(); g.moveTo(wx + 10, wy); g.lineTo(wx + 10, wy + 28); g.stroke();
+      if (lit) { g.fillStyle = 'rgba(255,243,196,0.9)'; g.fillRect(wx + 3, wy + 3, 6, 10); }
+    }
+    const dx2 = hx + w / 2 - 26;
+    g.fillStyle = shade(wall, -46); g.strokeStyle = 'rgba(5,8,30,0.95)'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(dx2, 448); g.lineTo(dx2, 408); g.arc(dx2 + 15, 408, 15, Math.PI, 0); g.lineTo(dx2 + 30, 448); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.arc(dx2 + 23, 426, 3, 0, 7); g.fillStyle = '#ffd98a'; g.fill();
+    hx += w + 3;
   }
-  // river
-  const wat = g.createLinearGradient(0, 462, 0, H);
+  // stone quay + calm water with window reflections
+  g.fillStyle = '#2a3049'; g.fillRect(0, 448, W, 30);
+  g.strokeStyle = 'rgba(5,8,30,0.9)'; g.lineWidth = 2.6;
+  g.beginPath(); g.moveTo(0, 448); g.lineTo(W, 448); g.moveTo(0, 478); g.lineTo(W, 478); g.stroke();
+  g.strokeStyle = 'rgba(190,205,240,0.28)'; g.lineWidth = 1.8;
+  for (let x = 24; x < W; x += 62) { g.beginPath(); g.moveTo(x, 450); g.lineTo(x, 476); g.stroke(); }
+  g.fillStyle = 'rgba(255,217,138,0.85)'; g.fillRect(0, 446, W, 4);
+  const wat = g.createLinearGradient(0, 478, 0, H);
   wat.addColorStop(0, '#16406e'); wat.addColorStop(1, '#0a1e3e');
-  g.fillStyle = wat; g.fillRect(0, 462, W, H - 462);
-  for (let row = 0; row < 8; row++) for (let i = 0; i < 12; i++) {
-    const x = ((i * 117 + row * 53 + Math.sin(st.t * 0.8 + row) * 6) % (W + 60)) - 30, y = 482 + row * 30;
-    g.strokeStyle = `rgba(190,230,255,${0.14 + row * 0.025})`; g.lineWidth = 2.6;
-    g.beginPath(); g.arc(x, y, 16, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+  g.fillStyle = wat; g.fillRect(0, 478, W, H - 478);
+  g.save(); g.lineCap = 'round';
+  for (let i = 0; i < 34; i++) {
+    const x = 16 + rnd() * (W - 32), len = 16 + rnd() * 52;
+    g.strokeStyle = `rgba(255,217,138,${0.12 + rnd() * 0.16})`; g.lineWidth = 3.4;
+    g.beginPath(); g.moveTo(x, 482); g.lineTo(x + (rnd() - 0.5) * 6, 482 + len); g.stroke();
   }
-  // the ferry itself, large, crossing centre-right
+  for (let row = 0; row < 6; row++) for (let i = 0; i < 11; i++) {
+    const x = ((i * 121 + row * 57 + Math.sin(st.t * 0.8 + row) * 6) % (W + 60)) - 30, y = 502 + row * 36;
+    g.strokeStyle = `rgba(190,230,255,${0.14 + row * 0.03})`; g.lineWidth = 2.8;
+    g.beginPath(); g.arc(x, y, 17, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+  }
+  g.restore();
+  // ferry cabin on the quay, centre-right: painted wood, arched lit
+  // windows, roof sign — the deck the six ferrymen stand on.
+  const cab = g.createLinearGradient(548, 296, 548, 448);
+  cab.addColorStop(0, '#8a5a34'); cab.addColorStop(0.55, '#6e4520'); cab.addColorStop(1, '#4e2f16');
   g.save();
-  g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 22; g.shadowOffsetY = 8;
-  g.fillStyle = '#101736'; rr(g, 474, 150, 600, 386, 20); g.fill();
+  g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 18; g.shadowOffsetY = 6;
+  g.fillStyle = cab; rr(g, 548, 296, 692, 152, 16); g.fill();
   g.restore();
-  g.save(); g.translate(474, 150);
-  g.beginPath(); rr(g, 0, 0, 600, 386, 20); g.clip();
-  g.translate(0, -134); drawPanel(g, scene, 'left', st.t);
-  g.restore();
-  g.strokeStyle = GOLD; g.lineWidth = 3.4; rr(g, 474, 150, 600, 386, 20); g.stroke();
-  g.strokeStyle = 'rgba(255,238,194,0.4)'; g.lineWidth = 1.4; rr(g, 481, 157, 586, 372, 16); g.stroke();
-  // title block top-left, clear of the ferry
-  text(g, 'MOONFERRY', 56, 74, 64, GOLD);
-  text(g, 'MANIFEST', 56, 134, 64, '#fff8e6');
-  text(g, 'One forger rewrites every manifest.', 58, 178, 21, '#cdd8ff', 'left', 'normal');
-  text(g, 'Spot the lies, then accuse.', 58, 204, 21, '#cdd8ff', 'left', 'normal');
+  g.strokeStyle = INK; g.lineWidth = 3.4; rr(g, 548, 296, 692, 152, 16); g.stroke();
+  g.strokeStyle = 'rgba(40,22,8,0.55)'; g.lineWidth = 2;
+  for (let x = 584; x < 1240; x += 44) { g.beginPath(); g.moveTo(x, 300); g.lineTo(x, 444); g.stroke(); }
+  for (let i = 0; i < 6; i++) {
+    const wx = 586 + i * 112;
+    const win = g.createLinearGradient(wx, 322, wx, 404);
+    win.addColorStop(0, '#ffe9b8'); win.addColorStop(1, '#e8963c');
+    g.fillStyle = win; g.strokeStyle = INK; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(wx, 404); g.lineTo(wx, 348); g.arc(wx + 34, 348, 34, Math.PI, 0); g.lineTo(wx + 68, 404); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(wx + 34, 314); g.lineTo(wx + 34, 404); g.moveTo(wx, 366); g.lineTo(wx + 68, 366); g.stroke();
+  }
+  g.fillStyle = '#3a2410'; rr(g, 540, 282, 708, 22, 10); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 3; rr(g, 540, 282, 708, 22, 10); g.stroke();
+  plaque(g, 762, 232, 264, 46, '#1b2450');
+  fitText(g, '✦ MOONFERRY ✦', 894, 256, 25, 248, GOLD, 'center', 'bold', 19);
+  // the six ferrymen, large, standing on the deck in front of the cabin
+  FERRYMEN.forEach((f, i) => {
+    const x = 620 + i * 112;
+    ferrymanPortrait(g, f, x, 398, 1.95);
+    g.fillStyle = 'rgba(20,26,64,0.94)'; rr(g, x - 52, 474, 104, 26, 13); g.fill();
+    g.strokeStyle = GOLD; g.lineWidth = 1.8; rr(g, x - 52, 474, 104, 26, 13); g.stroke();
+    fitText(g, f.name.replace(' the Clerk', ''), x, 488, 14.5, 96, '#ffeec2', 'center', 'bold', 11);
+  });
+  // deck rail in front of the ferrymen grounds the busts on the quay
+  g.fillStyle = '#3a2410'; rr(g, 540, 434, 708, 14, 7); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 2.6; rr(g, 540, 434, 708, 14, 7); g.stroke();
+  g.fillStyle = GOLD;
+  for (let x = 564; x < 1240; x += 44) { g.beginPath(); g.arc(x, 441, 3.2, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(140,47,57,0.94)'; rr(g, 792, 508, 204, 30, 15); g.fill();
+  g.strokeStyle = '#ffb3c7'; g.lineWidth = 2; rr(g, 792, 508, 204, 30, 15); g.stroke();
+  fitText(g, 'ONE OF THEM IS LYING', 894, 524, 15, 192, '#ffe3ee', 'center', 'bold', 12);
+  // title plaque top-left, over the houses, everything fitted inside
+  plaque(g, 36, 36, 464, 340, 'rgba(16,22,56,0.94)');
+  fitText(g, 'MOONFERRY', 64, 92, 60, 408, GOLD, 'left', 'bold', 44);
+  fitText(g, 'MANIFEST', 64, 150, 60, 408, '#fff8e6', 'left', 'bold', 44);
+  g.strokeStyle = 'rgba(255,184,77,0.65)'; g.lineWidth = 2.4;
+  g.beginPath(); g.moveTo(64, 182); g.lineTo(472, 182); g.stroke();
+  fitText(g, 'One forger rewrites every manifest.', 64, 210, 20, 408, '#cdd8ff', 'left', 'normal', 16);
+  fitText(g, 'Spot the lies, then accuse.', 64, 238, 20, 408, '#cdd8ff', 'left', 'normal', 16);
   const pills = ['72 CROSSINGS', '1,296 MISPRINTS', '20 TELL KINDS', '6 FERRYMEN'];
   pills.forEach((p, i) => {
-    const x = 56 + (i % 2) * 208, y = 228 + Math.floor(i / 2) * 44;
-    g.fillStyle = 'rgba(20,26,64,0.92)'; rr(g, x, y, 196, 36, 18); g.fill();
-    g.strokeStyle = GOLD; g.lineWidth = 2; rr(g, x, y, 196, 36, 18); g.stroke();
-    fitText(g, p, x + 98, y + 19, 16.5, 184, '#ffeec2', 'center', 'bold', 13);
+    const x = 64 + (i % 2) * 208, y = 264 + Math.floor(i / 2) * 48;
+    g.fillStyle = 'rgba(255,255,255,0.07)'; rr(g, x, y, 196, 38, 19); g.fill();
+    g.strokeStyle = GOLD; g.lineWidth = 2; rr(g, x, y, 196, 38, 19); g.stroke();
+    fitText(g, p, x + 98, y + 20, 16.5, 184, '#ffeec2', 'center', 'bold', 13);
   });
   // manifest scroll foreground: how it plays in three beats
-  plaque(g, 250, 548, 780, 118, 'rgba(253,243,216,0.98)');
-  text(g, 'HOW A CROSSING WORKS', 640, 572, 15, '#8c2f39', 'center');
+  plaque(g, 190, 552, 900, 114, 'rgba(253,243,216,0.98)');
+  text(g, 'HOW A CROSSING WORKS', 640, 576, 15, '#8c2f39', 'center');
   const beats = [['1 · COMPARE', 'Departure vs arrival'], ['2 · SPOT 18 LIES', '20 tell kinds, −5s a miss'], ['3 · ACCUSE', 'Evidence dots name the forger']];
   beats.forEach(([a, b], i) => {
-    const x = 386 + i * 254;
-    fitText(g, a, x, 602, 19, 232, INK, 'center', 'bold', 15);
-    fitText(g, b, x, 628, 14.5, 232, '#4a4460', 'center', 'normal', 11.5);
-    if (i < 2) text(g, '›', x + 127, 606, 30, '#c9973f', 'center');
+    const x = 346 + i * 294;
+    fitText(g, a, x, 606, 20, 272, INK, 'center', 'bold', 15);
+    fitText(g, b, x, 632, 15, 272, '#4a4460', 'center', 'normal', 11.5);
+    if (i < 2) text(g, '›', x + 147, 610, 30, '#c9973f', 'center');
   });
-  // suspect row flanking the scroll
-  FERRYMEN.forEach((f, i) => {
-    const x = i < 3 ? 62 + i * 62 : 1094 + (i - 3) * 62;
-    ferrymanPortrait(g, f, x, 600, 1.0);
-    text(g, f.name.replace(' the Clerk', '').replace('Old ', '').replace('Sister ', '').replace('Captain ', '').replace('Madame ', '').replace('Young ', ''), x, 642, 12, '#ffeec2', 'center');
-  });
-  text(g, 'THE SIX FERRYMEN', 124, 552, 13, GOLD, 'center');
-  text(g, 'ONE IS LYING', 1156, 552, 13, '#ff8a7a', 'center');
   const btn = (x, label, fill) => {
     g.fillStyle = fill; rr(g, x, 678, 236, 36, 12); g.fill();
     g.strokeStyle = INK; g.lineWidth = 2.6; rr(g, x, 678, 236, 36, 12); g.stroke();
