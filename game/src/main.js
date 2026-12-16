@@ -1,0 +1,280 @@
+// MOONFERRY MANIFEST — game state, input, loupe, scoring, screens.
+// 36 crossings x 18 misprints = 648, 8 tell kinds, 6 ferrymen to accuse.
+import { CROSSINGS, FERRYMEN } from './data.js';
+import { PW, PH, buildCrossing, drawPanel } from './scene.js';
+import { W, H, PANEL_L, PANEL_R, drawBackground, drawTopHud, drawPanelFrame, drawPanelRibbon, drawMarkers, drawFooter, drawPops, drawTitle, drawAtlas, drawClearModal } from './hud.js';
+import { FerryAudio } from './audio.js';
+
+const canvas = document.getElementById('game');
+const g = canvas.getContext('2d');
+canvas.width = W; canvas.height = H;
+const audio = new FerryAudio();
+const params = new URLSearchParams(location.search);
+
+const st = {
+  screen: 'title', crossing: 0, scene: null, diffs: [], found: new Set(),
+  score: 0, streak: 0, bestStreak: 0, hints: 3, hintId: null, hintT: 0,
+  timeLeft: 240, wrong: 0, pops: [], flash: null, t: 0, shake: 0,
+  mouse: { x: 640, y: 360 }, loupe: false, accused: null, starsEarned: 0,
+  progress: JSON.parse(localStorage.getItem('moonferry-progress') || '{}'),
+  buttons: {}, atlasRects: [], accuseRects: [], muted: false, startedAt: 0,
+};
+
+function loadCrossing(i, keepScore = false) {
+  st.crossing = Math.max(0, Math.min(35, i));
+  st.scene = buildCrossing(CROSSINGS[st.crossing]);
+  st.scene.seed = CROSSINGS[st.crossing].seed;
+  st.diffs = st.scene.diffs;
+  st.found = new Set();
+  st.streak = 0; st.hints = 3; st.hintId = null; st.hintT = 0;
+  st.timeLeft = 240; st.wrong = 0; st.pops = []; st.flash = null;
+  st.accused = null; st.starsEarned = 0; st.loupe = false;
+  if (!keepScore) st.score = 0;
+  st.screen = 'play';
+  st.startedAt = performance.now();
+}
+
+function pop(x, y, text, color = '#ffe95e', size = 25) {
+  st.pops.push({ x, y, text, color, size, age: 0 });
+}
+
+function findDiff(d, px) {
+  if (st.found.has(d.id)) return;
+  st.found.add(d.id);
+  st.streak++; st.bestStreak = Math.max(st.bestStreak, st.streak);
+  const gain = 150 + Math.min(st.streak - 1, 10) * 25;
+  st.score += gain;
+  audio.found(st.streak);
+  pop(px + d.x, 64 + d.y - 44, `+${gain}`, '#ffe95e', 27);
+  pop(px + d.x, 64 + d.y + 62, d.phrase, '#9fe8c0', 16);
+  if (st.found.size >= st.diffs.length) {
+    st.starsEarned = st.wrong === 0 && st.timeLeft > 90 ? 3 : st.wrong <= 3 ? 2 : 1;
+    st.score += Math.floor(st.timeLeft) * 2;
+    st.progress[st.crossing] = Math.max(st.progress[st.crossing] || 0, st.starsEarned);
+    localStorage.setItem('moonferry-progress', JSON.stringify(st.progress));
+    st.screen = 'clear';
+    audio.accuse(true);
+  }
+}
+
+function wrongClick(x, y) {
+  st.wrong++; st.streak = 0; st.timeLeft = Math.max(0, st.timeLeft - 5);
+  st.flash = { x, y, age: 0 }; st.shake = 0.45;
+  audio.wrong();
+  pop(x, y - 34, '−5s', '#ff8a7a', 26);
+}
+
+function panelAt(x, y) {
+  if (y >= 64 && y <= 64 + PH) {
+    if (x >= PANEL_L.x && x <= PANEL_L.x + PW) return { side: 'left', px: PANEL_L.x, lx: x - PANEL_L.x, ly: y - 64 };
+    if (x >= PANEL_R.x && x <= PANEL_R.x + PW) return { side: 'right', px: PANEL_R.x, lx: x - PANEL_R.x, ly: y - 64 };
+  }
+  return null;
+}
+
+function useHint() {
+  if (st.screen !== 'play' || st.hints <= 0) return;
+  const remaining = st.diffs.filter(d => !st.found.has(d.id));
+  if (!remaining.length) return;
+  st.hints--;
+  st.hintId = remaining[Math.floor(Math.random() * remaining.length)].id;
+  st.hintT = 3.2;
+  audio.hint();
+}
+
+function accuse(i) {
+  if (st.screen !== 'clear' || st.accused != null) return;
+  st.accused = i;
+  const win = i === CROSSINGS[st.crossing].culprit;
+  if (win) { st.score += 500; pop(640, 200, '+500', '#9fe8c0', 34); }
+  audio.accuse(win);
+}
+
+const inRect = (x, y, r) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+
+function onClick(x, y) {
+  audio.ensure(); audio.click();
+  if (st.screen === 'title') {
+    if (inRect(x, y, st.buttons.start)) loadCrossing(st.crossing);
+    else if (inRect(x, y, st.buttons.atlas)) st.screen = 'atlas';
+    return;
+  }
+  if (st.screen === 'atlas') {
+    const hit = st.atlasRects.find(r => inRect(x, y, r));
+    if (hit) loadCrossing(hit.index);
+    return;
+  }
+  if (st.screen === 'clear') {
+    const hit = st.accuseRects.find(r => inRect(x, y, r));
+    if (hit) { accuse(hit.index); return; }
+    if (inRect(x, y, st.buttons.next)) loadCrossing(st.crossing >= 35 ? 0 : st.crossing + 1, true);
+    else if (inRect(x, y, st.buttons.atlas)) st.screen = 'atlas';
+    return;
+  }
+  // play
+  const p = panelAt(x, y);
+  if (!p) return;
+  const d = st.diffs
+    .filter(v => !st.found.has(v.id) && Math.hypot(v.x - p.lx, v.y - p.ly) <= v.r + 8)
+    .sort((a, b) => Math.hypot(a.x - p.lx, a.y - p.ly) - Math.hypot(b.x - p.lx, b.y - p.ly))[0];
+  if (d) findDiff(d, p.px);
+  else wrongClick(x, y);
+}
+
+function canvasPos(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+}
+canvas.addEventListener('pointerdown', e => { const p = canvasPos(e); st.mouse = p; onClick(p.x, p.y); });
+canvas.addEventListener('pointermove', e => { st.mouse = canvasPos(e); });
+window.addEventListener('keydown', e => {
+  audio.ensure();
+  const k = e.key.toLowerCase();
+  if (k === 'm') { st.muted = audio.toggleMute(); }
+  else if (k === 'l') st.loupe = !st.loupe;
+  else if (k === 'h') useHint();
+  else if (k === 'escape') st.screen = 'title';
+  else if (k === 'a' && st.screen !== 'play') st.screen = 'atlas';
+  else if (k === 'enter') {
+    if (st.screen === 'title') loadCrossing(st.crossing);
+    else if (st.screen === 'clear') loadCrossing(st.crossing >= 35 ? 0 : st.crossing + 1, true);
+  }
+  else if (k.startsWith('arrow')) {
+    const step = 26;
+    if (k === 'arrowleft') st.mouse.x -= step;
+    if (k === 'arrowright') st.mouse.x += step;
+    if (k === 'arrowup') st.mouse.y -= step;
+    if (k === 'arrowdown') st.mouse.y += step;
+    e.preventDefault();
+  }
+  else if (k === ' ') { onClick(st.mouse.x, st.mouse.y); e.preventDefault(); }
+});
+
+function drawLoupe() {
+  if (!st.loupe || st.screen !== 'play') return;
+  const p = panelAt(st.mouse.x, st.mouse.y);
+  if (!p) return;
+  const R = 104, zoom = 2.2;
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 18;
+  g.beginPath(); g.arc(st.mouse.x, st.mouse.y, R, 0, 7); g.fillStyle = '#101736'; g.fill();
+  g.restore();
+  g.save();
+  g.beginPath(); g.arc(st.mouse.x, st.mouse.y, R - 5, 0, 7); g.clip();
+  g.translate(st.mouse.x, st.mouse.y);
+  g.scale(zoom, zoom);
+  g.translate(-p.lx, -p.ly);
+  drawPanel(g, st.scene, p.side, st.t);
+  g.restore();
+  // markers inside loupe, scaled
+  g.save();
+  g.beginPath(); g.arc(st.mouse.x, st.mouse.y, R - 5, 0, 7); g.clip();
+  for (const d of st.diffs) {
+    if (!st.found.has(d.id)) continue;
+    const x = st.mouse.x + (d.x - p.lx) * zoom, y = st.mouse.y + (d.y - p.ly) * zoom;
+    g.strokeStyle = '#f2134d'; g.lineWidth = 5;
+    g.beginPath(); g.arc(x, y, 30 * zoom * 0.62, 0, 7); g.stroke();
+  }
+  g.restore();
+  g.strokeStyle = '#c9973f'; g.lineWidth = 9;
+  g.beginPath(); g.arc(st.mouse.x, st.mouse.y, R, 0, 7); g.stroke();
+  g.strokeStyle = '#141a38'; g.lineWidth = 3;
+  g.beginPath(); g.arc(st.mouse.x, st.mouse.y, R + 5, 0, 7); g.stroke();
+  g.strokeStyle = '#8a5a34'; g.lineWidth = 15; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(st.mouse.x + R * 0.72, st.mouse.y + R * 0.72); g.lineTo(st.mouse.x + R * 1.18, st.mouse.y + R * 1.18); g.stroke();
+  g.fillStyle = 'rgba(20,26,56,0.94)';
+  g.beginPath(); g.roundRect(st.mouse.x - 56, st.mouse.y - R - 34, 112, 24, 9); g.fill();
+  g.strokeStyle = '#ffb84d'; g.lineWidth = 1.8; g.stroke();
+  g.fillStyle = '#ffe95e'; g.font = 'bold 14px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('2.2× LOUPE', st.mouse.x, st.mouse.y - R - 21);
+}
+
+function drawPlay() {
+  drawBackground(g);
+  drawPanelFrame(g, PANEL_L.x);
+  drawPanelFrame(g, PANEL_R.x);
+  g.save();
+  if (st.shake > 0) g.translate((Math.random() - 0.5) * st.shake * 14, (Math.random() - 0.5) * st.shake * 10);
+  g.save(); g.translate(PANEL_L.x, 64); drawPanel(g, st.scene, 'left', st.t); g.restore();
+  g.save(); g.translate(PANEL_R.x, 64); drawPanel(g, st.scene, 'right', st.t); g.restore();
+  drawPanelRibbon(g, PANEL_L.x, 'DEPARTURE MANIFEST');
+  drawPanelRibbon(g, PANEL_R.x, 'ARRIVAL MANIFEST · 18 LIES');
+  drawMarkers(g, st, PANEL_L.x);
+  drawMarkers(g, st, PANEL_R.x);
+  g.restore();
+  drawTopHud(g, st);
+  drawFooter(g, st);
+  drawLoupe();
+  drawPops(g, st);
+  // keyboard reticle
+  g.strokeStyle = 'rgba(255,233,94,0.85)'; g.lineWidth = 2;
+  g.beginPath(); g.arc(st.mouse.x, st.mouse.y, 13, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(st.mouse.x - 19, st.mouse.y); g.lineTo(st.mouse.x - 7, st.mouse.y);
+  g.moveTo(st.mouse.x + 7, st.mouse.y); g.lineTo(st.mouse.x + 19, st.mouse.y);
+  g.moveTo(st.mouse.x, st.mouse.y - 19); g.lineTo(st.mouse.x, st.mouse.y - 7);
+  g.moveTo(st.mouse.x, st.mouse.y + 7); g.lineTo(st.mouse.x, st.mouse.y + 19); g.stroke();
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  st.t += dt;
+  if (st.screen === 'play' && !params.has('shot')) st.timeLeft = Math.max(0, st.timeLeft - dt);
+  if (st.hintT > 0) st.hintT -= dt;
+  if (st.shake > 0) st.shake -= dt;
+  if (st.flash) { st.flash.age += dt; if (st.flash.age > 0.7) st.flash = null; }
+  st.pops = st.pops.filter(p => (p.age += dt) < 1.5);
+
+  if (st.screen === 'title') {
+    if (!st.scene) { st.scene = buildCrossing(CROSSINGS[0]); st.scene.seed = CROSSINGS[0].seed; st.diffs = st.scene.diffs; }
+    drawTitle(g, st, st.scene);
+  } else if (st.screen === 'atlas') drawAtlas(g, st);
+  else { drawPlay(); if (st.screen === 'clear') { drawClearModal(g, st); drawPops(g, st); } }
+  requestAnimationFrame(frame);
+}
+
+// ---- staged screenshot states (real renders of the game's own code) ----
+function stageShot(name) {
+  if (name === 'play1') {
+    loadCrossing(0); st.score = 1250; st.streak = 4; st.timeLeft = 168;
+    st.diffs.slice(0, 7).forEach(d => st.found.add(d.id));
+    pop(PANEL_R.x + st.diffs[6].x, 64 + st.diffs[6].y - 48, '+275', '#ffe95e', 28);
+  } else if (name === 'play2') {
+    loadCrossing(7); st.score = 980; st.streak = 3; st.timeLeft = 191; st.hints = 2;
+    st.diffs.slice(0, 6).forEach(d => st.found.add(d.id));
+    st.loupe = true;
+    const target = st.diffs[9];
+    st.mouse = { x: PANEL_R.x + target.x, y: 64 + target.y };
+    pop(PANEL_L.x + st.diffs[5].x, 64 + st.diffs[5].y - 48, '+225', '#ffe95e', 27);
+  } else if (name === 'atlas') {
+    st.screen = 'atlas'; st.crossing = 7;
+    st.progress = { 0: 3, 1: 2, 2: 3, 6: 2, 7: 1 };
+  } else if (name === 'clear') {
+    loadCrossing(0); st.score = 3410; st.streak = 9; st.timeLeft = 132; st.wrong = 1;
+    st.diffs.forEach(d => st.found.add(d.id));
+    st.starsEarned = 3; st.screen = 'clear';
+  } else if (name === 'title') {
+    st.screen = 'title';
+  }
+}
+if (params.has('shot')) stageShot(params.get('shot'));
+
+// playtest / verification hooks (state, not visuals)
+window.__game = {
+  state: () => ({
+    screen: st.screen, crossing: st.crossing, found: st.found.size, total: st.diffs.length,
+    left: st.diffs.length - st.found.size, score: st.score, streak: st.streak,
+    wrong: st.wrong, hints: st.hints, hintId: st.hintId, hintT: +st.hintT.toFixed(2),
+    timeLeft: Math.round(st.timeLeft), loupe: st.loupe, accused: st.accused,
+    shake: +st.shake.toFixed(2), flash: !!st.flash, audio: audio.state(),
+    diffs: st.diffs.map(d => ({ id: d.id, tell: d.tell, x: Math.round(d.x), y: Math.round(d.y) })),
+    culprit: CROSSINGS[st.crossing].culprit,
+  }),
+  click: (x, y) => onClick(x, y),
+  load: i => loadCrossing(i),
+  hint: () => useHint(),
+  accuse: i => accuse(i),
+  panels: { left: PANEL_L, right: PANEL_R, pw: PW, ph: PH },
+};
+
+requestAnimationFrame(frame);

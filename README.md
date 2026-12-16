@@ -1,0 +1,45 @@
+# Moonferry Manifest — 36 crossings, 648 misprints, 8 tell kinds, 6 ferrymen
+
+[![make.fun · best-spot-the-difference-game-20261216-0400](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
+[![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/AkmalJ/moonferry-manifest/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
+[![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/AkmalJ/moonferry-manifest/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
+
+**Two manifests, one ferry, eighteen lies a crossing.**
+
+Every night the Moonferry crosses six moonlit routes. Its departure
+manifest and arrival manifest should match — but one of the six ferrymen
+rewrites them. Spot the 18 misprints on each of the 36 crossings
+(648 in all), read the eight tell kinds, watch the evidence dots gather
+under the suspects, then accuse the forger.
+
+## The game
+
+- **36 crossings on 6 routes** — Moonlit Harbour, Ember Marsh, Glacier
+  Reach, Verdant Canal, Rosewater Bay and Starfall Strait, each with its
+  own palette, landmark and passenger cast. The 36-crossing atlas proves
+  every crossing on one screen.
+- **648 misprints, 8 tell kinds** — recoloured, vanished, swapped,
+  turned, counted, mirrored, moved and inverted, tracked live in the
+  taxonomy bar and taught in the manifest log.
+- **6 ferrymen to accuse** — Old Bram, Sister Wren, Captain Ilo, Pell
+  the Clerk, Madame Sable and Young Tov, each with a signature pair of
+  tells. Evidence dots accumulate as you find their kind of lie.
+- **2.2× loupe** (L), **hints** (H), **wrong-click penalty −5s** with
+  flash and shake, streak score pops, a giant misprints-left counter,
+  timer, stars and saved progress.
+- **Sound** — river-night pad and plucked melody from title through
+  clear, found chimes, wrong thuds, accusation fanfare. M mutes to
+  exactly zero gain.
+- Mouse and keyboard (arrows + space), static files, no network.
+
+## Run it
+
+```sh
+node serve.ts        # http://localhost:8080
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts   # hand-in dossier
+```
+
+Source is split by job: `game/src/data.js` (routes, ferrymen, crossings),
+`game/src/scene.js` (scene generation and panel painting),
+`game/src/hud.js` (HUD, footer, atlas, modals), `game/src/audio.js`
+(WebAudio) and `game/src/main.js` (state and input).
