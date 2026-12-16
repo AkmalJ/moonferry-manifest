@@ -342,6 +342,7 @@ export function drawFooter(g, st) {
     g.fillStyle = 'rgba(255,255,255,0.07)'; rr(g, x, 672, 120, 32, 16); g.fill();
     g.strokeStyle = color; g.lineWidth = 1.8; rr(g, x, 672, 120, 32, 16); g.stroke();
     text(g, label, x + 60, i === 0 ? 686 : 689, 15, color, 'center');
+    if (i === 3) st.hudButtons.codex = { x, y: 672, w: 120, h: 32 };
     if (i === 0) {
       g.fillStyle = 'rgba(255,255,255,0.16)'; rr(g, x + 14, 696, 92, 4.5, 2.25); g.fill();
       g.fillStyle = '#9fe8c0'; rr(g, x + 14, 696, Math.max(4.5, 92 * foundList.length / 18), 4.5, 2.25); g.fill();
@@ -774,6 +775,11 @@ export function drawAtlas(g, st) {
   });
   text(g, `Modes: ${MODES.map(m => m.name).join(' · ')} — click a crossing to sail it`, 640, 683, 15.5, '#cdd8ff', 'center', 'normal');
   text(g, '18 misprints on every card above — 72 × 18 = 1,296 proven', 640, 704, 15, GOLD, 'center');
+  // touch-visible way back (ESC alone strands touch players here)
+  g.fillStyle = 'rgba(255,184,77,0.16)'; rr(g, 14, 676, 128, 34, 15); g.fill();
+  g.strokeStyle = GOLD; g.lineWidth = 2; rr(g, 14, 676, 128, 34, 15); g.stroke();
+  text(g, '◀ BACK', 78, 694, 16, '#ffeec2', 'center');
+  st.buttons = { back: { x: 14, y: 676, w: 128, h: 34 } };
 }
 
 export function drawCodex(g, st) {
@@ -893,7 +899,7 @@ export function drawClearModal(g, st) {
     text(g, culprit.name, 330, 428, 23, INK, 'center');
     text(g, culprit.role, 330, 454, 15, '#4a4460', 'center', 'normal');
     text(g, `“${culprit.motto}”`, 330, 480, 14.5, '#8c2f39', 'center', 'normal');
-    g.save(); g.translate(330, 374); g.rotate(-0.16);
+    g.save(); g.translate(330, 392); g.rotate(-0.16);
     g.strokeStyle = win ? '#c0392b' : '#6b7280'; g.lineWidth = 4; rr(g, -86, -24, 172, 48, 8); g.stroke();
     text(g, win ? 'GUILTY' : 'IT WAS HIM', 0, 1, 32, win ? '#c0392b' : '#6b7280', 'center');
     g.restore();
@@ -968,4 +974,23 @@ export function drawClearModal(g, st) {
     next: btn(372, st.crossing >= 71 ? '↺  SAIL AGAIN' : 'NEXT CROSSING ▶', '#ffd23f'),
     atlas: btn(658, '72-CROSSING ATLAS', '#9fe8c0'),
   };
+}
+
+export function drawTimeUpModal(g, st) {
+  g.fillStyle = 'rgba(6,8,28,0.74)'; g.fillRect(0, 0, W, H);
+  plaque(g, 330, 150, 620, 420, 'rgba(22,28,68,0.98)');
+  const c = CROSSINGS[st.crossing];
+  text(g, '🔔 THE BELL RINGS!', 640, 212, 42, '#ff8a7a', 'center');
+  text(g, `“${c.name}” sailed without you.`, 640, 258, 20, '#fff8e6', 'center');
+  text(g, `You caught ${st.found.size} of 18 misprints · ${18 - st.found.size} still hiding`, 640, 302, 19, '#cdd8ff', 'center', 'normal');
+  text(g, `score ${st.score.toLocaleString('en-US')} · wrong presses ${st.wrong} · best streak ×${st.bestStreak}`, 640, 338, 16, '#ffb3c7', 'center', 'normal');
+  text(g, 'The forger keeps this manifest — sail it again and catch every lie.', 640, 384, 16.5, GOLD, 'center', 'normal');
+  const btn = (x, label, fill) => {
+    g.fillStyle = fill; rr(g, x, 440, 250, 54, 13); g.fill();
+    g.strokeStyle = INK; g.lineWidth = 2.6; rr(g, x, 440, 250, 54, 13); g.stroke();
+    text(g, label, x + 125, 468, 19, INK, 'center');
+    return { x, y: 440, w: 250, h: 54 };
+  };
+  st.accuseRects = [];
+  st.buttons = { retry: btn(372, '↺  SAIL IT AGAIN', '#ffd23f'), atlas: btn(658, '72-CROSSING ATLAS', '#9fe8c0') };
 }

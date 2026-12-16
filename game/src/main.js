@@ -2,7 +2,7 @@
 // 72 crossings x 18 misprints = 1296, 20 tell kinds, 6 modes, 6 ferrymen.
 import { CROSSINGS, FERRYMEN } from './data.js';
 import { PW, PH, buildCrossing, drawPanel } from './scene.js';
-import { W, H, PANEL_L, PANEL_R, TELL_COUNTS, drawBackground, drawTopHud, drawPanelFrame, drawPanelRibbon, drawMarkers, drawFooter, drawPops, drawTitle, drawAtlas, drawCodex, drawClearModal, drawMagnifierIcon } from './hud.js';
+import { W, H, PANEL_L, PANEL_R, TELL_COUNTS, drawBackground, drawTopHud, drawPanelFrame, drawPanelRibbon, drawMarkers, drawFooter, drawPops, drawTitle, drawAtlas, drawCodex, drawClearModal, drawTimeUpModal, drawMagnifierIcon } from './hud.js';
 import { FerryAudio } from './audio.js';
 
 const canvas = document.getElementById('game');
@@ -16,8 +16,9 @@ const st = {
   score: 0, streak: 0, bestStreak: 0, hints: 3, hintId: null, hintT: 0,
   timeLeft: 240, wrong: 0, pops: [], flash: null, t: 0, shake: 0,
   mouse: { x: 640, y: 360 }, loupe: false, accused: null, starsEarned: 0,
-  progress: JSON.parse(localStorage.getItem('moonferry-progress') || '{}'),
+  progress: (() => { try { return JSON.parse(localStorage.getItem('moonferry-progress') || '{}'); } catch { return {}; } })(),
   buttons: {}, hudButtons: {}, atlasRects: [], accuseRects: [], muted: false, startedAt: 0,
+  returnTo: 'title', particles: [], lastTickSec: -1, touchDown: null,
 };
 
 function loadCrossing(i, keepScore = false) {
@@ -39,6 +40,24 @@ function pop(x, y, text, color = '#ffe95e', size = 25) {
   st.pops.push({ x, y, text, color, size, age: 0 });
 }
 
+// Touch feedback: star burst where a lie is found, confetti on clear/accuse.
+function burst(x, y, n = 16, spread = 150) {
+  const colors = ['#ffe95e', '#ff5d8f', '#4dd8ff', '#8dff6a', '#ffb84d', '#fff8e6'];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = 40 + Math.random() * spread;
+    st.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 70, age: 0, life: 0.7 + Math.random() * 0.5, r: 2.4 + Math.random() * 3.4, color: colors[i % colors.length] });
+  }
+  if (st.particles.length > 420) st.particles.splice(0, st.particles.length - 420);
+}
+function drawParticles() {
+  for (const p of st.particles) {
+    g.save(); g.globalAlpha = Math.max(0, 1 - p.age / p.life);
+    g.fillStyle = p.color; g.strokeStyle = 'rgba(20,26,56,0.7)'; g.lineWidth = 1;
+    g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); g.stroke();
+    g.restore();
+  }
+}
+
 function findDiff(d, px) {
   if (st.found.has(d.id)) return;
   st.found.add(d.id);
@@ -46,15 +65,17 @@ function findDiff(d, px) {
   const gain = 150 + Math.min(st.streak - 1, 10) * 25;
   st.score += gain;
   audio.found(st.streak);
+  burst(px + d.x, 64 + d.y, 14 + Math.min(st.streak, 8) * 2);
   pop(px + d.x, 64 + d.y - 44, `+${gain}`, '#ffe95e', 27);
   pop(px + d.x, 64 + d.y + 62, d.phrase, '#9fe8c0', 16);
   if (st.found.size >= st.diffs.length) {
     st.starsEarned = st.wrong === 0 && st.timeLeft > 90 ? 3 : st.wrong <= 3 ? 2 : 1;
     st.score += Math.floor(st.timeLeft) * 2;
     st.progress[st.crossing] = Math.max(st.progress[st.crossing] || 0, st.starsEarned);
-    localStorage.setItem('moonferry-progress', JSON.stringify(st.progress));
+    try { localStorage.setItem('moonferry-progress', JSON.stringify(st.progress)); } catch { /* private mode */ }
     st.screen = 'clear';
-    audio.accuse(true);
+    audio.clear();
+    for (const cx of [340, 640, 940]) burst(cx, 190, 42, 230);
   }
 }
 
@@ -75,7 +96,8 @@ function panelAt(x, y) {
 }
 
 function useHint() {
-  if (st.screen !== 'play' || st.hints <= 0) return;
+  if (st.screen !== 'play') return;
+  if (st.hints <= 0) { audio.denied(); pop(1019, 78, 'NO HINTS LEFT', '#ff8a7a', 17); return; }
   const remaining = st.diffs.filter(d => !st.found.has(d.id));
   if (!remaining.length) return;
   st.hints--;
@@ -88,37 +110,48 @@ function accuse(i) {
   if (st.screen !== 'clear' || st.accused != null) return;
   st.accused = i;
   const win = i === CROSSINGS[st.crossing].culprit;
-  if (win) { st.score += 500; pop(640, 200, '+500', '#9fe8c0', 34); }
+  if (win) { st.score += 500; pop(640, 200, '+500', '#9fe8c0', 34); for (const cx of [340, 640, 940]) burst(cx, 230, 36, 220); }
+  else { st.shake = 0.5; pop(640, 200, 'WRONG FERRYMAN', '#ff8a7a', 26); }
   audio.accuse(win);
 }
 
 const inRect = (x, y, r) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
 function onClick(x, y) {
-  audio.ensure(); audio.click();
+  audio.ensure();
+  if (!(st.screen === 'play' && panelAt(x, y))) audio.click();
   if (st.screen === 'title') {
     if (inRect(x, y, st.buttons.start)) loadCrossing(st.crossing);
-    else if (inRect(x, y, st.buttons.atlas)) st.screen = 'atlas';
-    else if (inRect(x, y, st.buttons.codex)) st.screen = 'codex';
+    else if (inRect(x, y, st.buttons.atlas)) { st.returnTo = 'title'; st.screen = 'atlas'; }
+    else if (inRect(x, y, st.buttons.codex)) { st.returnTo = 'title'; st.screen = 'codex'; }
     return;
   }
-  if (st.screen === 'codex') { st.screen = 'title'; return; }
+  if (st.screen === 'codex') { st.screen = st.returnTo; return; }
   if (st.screen === 'atlas') {
+    if (inRect(x, y, st.buttons.back)) { st.screen = st.returnTo; return; }
     const hit = st.atlasRects.find(r => inRect(x, y, r));
     if (hit) loadCrossing(hit.index);
+    return;
+  }
+  if (st.screen === 'timeup') {
+    if (inRect(x, y, st.buttons.retry)) loadCrossing(st.crossing);
+    else if (inRect(x, y, st.buttons.atlas)) { st.returnTo = 'title'; st.screen = 'atlas'; }
     return;
   }
   if (st.screen === 'clear') {
     const hit = st.accuseRects.find(r => inRect(x, y, r));
     if (hit) { accuse(hit.index); return; }
+    if (st.accused == null) { audio.denied(); pop(640, 556, 'ACCUSE A FERRYMAN FIRST', '#ffe95e', 20); return; }
     if (inRect(x, y, st.buttons.next)) loadCrossing(st.crossing >= 71 ? 0 : st.crossing + 1, true);
-    else if (inRect(x, y, st.buttons.atlas)) st.screen = 'atlas';
+    else if (inRect(x, y, st.buttons.atlas)) { st.returnTo = 'title'; st.screen = 'atlas'; }
     return;
   }
-  // play: top control pills are clickable (hint / loupe / sound)
+  // play: top control pills are clickable (hint / loupe / sound),
+  // footer 20 KINDS pill opens the codex and returns to this crossing.
   if (inRect(x, y, st.hudButtons.hint)) { useHint(); return; }
-  if (inRect(x, y, st.hudButtons.loupe)) { st.loupe = !st.loupe; return; }
+  if (inRect(x, y, st.hudButtons.loupe)) { st.loupe = !st.loupe; audio.loupe(st.loupe); return; }
   if (inRect(x, y, st.hudButtons.sound)) { st.muted = audio.toggleMute(); return; }
+  if (inRect(x, y, st.hudButtons.codex)) { st.returnTo = 'play'; st.screen = 'codex'; return; }
   const p = panelAt(x, y);
   if (!p) return;
   const d = st.diffs
@@ -132,20 +165,34 @@ function canvasPos(e) {
   const r = canvas.getBoundingClientRect();
   return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
 }
-canvas.addEventListener('pointerdown', e => { const p = canvasPos(e); st.mouse = p; onClick(p.x, p.y); });
+// Mouse clicks on press. Touch: a tap clicks, a drag only moves the
+// loupe/reticle — so touch players can aim the glass without spending
+// a wrong press (touch-action:none in CSS keeps the drag ours).
+canvas.addEventListener('pointerdown', e => {
+  const p = canvasPos(e); st.mouse = p;
+  if (e.pointerType === 'touch' || e.pointerType === 'pen') { st.touchDown = { x: p.x, y: p.y, t: performance.now() }; audio.ensure(); return; }
+  onClick(p.x, p.y);
+});
 canvas.addEventListener('pointermove', e => { st.mouse = canvasPos(e); });
+canvas.addEventListener('pointerup', e => {
+  if (!st.touchDown) return;
+  const p = canvasPos(e), d = st.touchDown; st.touchDown = null; st.mouse = p;
+  if (Math.hypot(p.x - d.x, p.y - d.y) < 14 && performance.now() - d.t < 600) onClick(p.x, p.y);
+});
+canvas.addEventListener('pointercancel', () => { st.touchDown = null; });
 window.addEventListener('keydown', e => {
   audio.ensure();
   const k = e.key.toLowerCase();
   if (k === 'm') { st.muted = audio.toggleMute(); }
-  else if (k === 'l') st.loupe = !st.loupe;
+  else if (k === 'l') { st.loupe = !st.loupe; audio.loupe(st.loupe); }
   else if (k === 'h') useHint();
-  else if (k === 'escape') st.screen = 'title';
-  else if (k === 'a' && st.screen !== 'play') st.screen = 'atlas';
-  else if (k === 'c' && st.screen !== 'play') st.screen = 'codex';
+  else if (k === 'escape') st.screen = (st.screen === 'atlas' || st.screen === 'codex') ? st.returnTo : 'title';
+  else if (k === 'a' && st.screen !== 'play') { st.returnTo = 'title'; st.screen = 'atlas'; }
+  else if (k === 'c') { if (st.screen === 'codex') st.screen = st.returnTo; else { st.returnTo = st.screen === 'play' ? 'play' : 'title'; st.screen = 'codex'; } }
   else if (k === 'enter') {
     if (st.screen === 'title') loadCrossing(st.crossing);
-    else if (st.screen === 'clear') loadCrossing(st.crossing >= 71 ? 0 : st.crossing + 1, true);
+    else if (st.screen === 'clear' && st.accused != null) loadCrossing(st.crossing >= 71 ? 0 : st.crossing + 1, true);
+    else if (st.screen === 'timeup') loadCrossing(st.crossing);
   }
   else if (k.startsWith('arrow')) {
     const step = 26;
@@ -290,18 +337,29 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   st.t += dt;
-  if (st.screen === 'play' && !params.has('shot')) st.timeLeft = Math.max(0, st.timeLeft - dt);
+  if (st.screen === 'play' && !params.has('shot')) {
+    st.timeLeft = Math.max(0, st.timeLeft - dt);
+    const sec = Math.ceil(st.timeLeft);
+    if (sec <= 10 && sec > 0 && sec !== st.lastTickSec) { st.lastTickSec = sec; audio.tickWarn(); }
+    if (st.timeLeft <= 0 && st.found.size < st.diffs.length) {
+      st.screen = 'timeup'; st.shake = 0.5; audio.bell();
+      pop(640, 150, 'THE BELL RINGS!', '#ff8a7a', 34);
+    }
+  }
   if (st.hintT > 0) st.hintT -= dt;
   if (st.shake > 0) st.shake -= dt;
   if (st.flash) { st.flash.age += dt; if (st.flash.age > 0.7) st.flash = null; }
   st.pops = st.pops.filter(p => (p.age += dt) < 1.5);
+  for (const p of st.particles) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.vx *= 0.985; }
+  st.particles = st.particles.filter(p => p.age < p.life);
 
   if (st.screen === 'title') {
     if (!st.scene) { st.scene = buildCrossing(CROSSINGS[0]); st.scene.seed = CROSSINGS[0].seed; st.diffs = st.scene.diffs; }
     drawTitle(g, st, st.scene);
   } else if (st.screen === 'atlas') drawAtlas(g, st);
   else if (st.screen === 'codex') drawCodex(g, st);
-  else { drawPlay(); if (st.screen === 'clear') { drawClearModal(g, st); drawPops(g, st); } }
+  else { drawPlay(); if (st.screen === 'clear') { drawClearModal(g, st); drawPops(g, st); } else if (st.screen === 'timeup') { drawTimeUpModal(g, st); drawPops(g, st); } }
+  drawParticles();
   requestAnimationFrame(frame);
 }
 
@@ -344,6 +402,10 @@ function stageShot(name) {
     loadCrossing(0); st.score = 3910; st.streak = 9; st.bestStreak = 12; st.timeLeft = 132; st.wrong = 1;
     st.diffs.forEach(d => st.found.add(d.id));
     st.starsEarned = 3; st.screen = 'clear'; st.accused = CROSSINGS[0].culprit;
+  } else if (name === 'timeup') {
+    loadCrossing(4); st.score = 740; st.timeLeft = 0; st.wrong = 4;
+    spacedDiffs(5).forEach(d => st.found.add(d.id));
+    st.screen = 'timeup';
   } else if (name === 'title') {
     st.screen = 'title';
   } else if (name.startsWith('cand')) {
@@ -368,7 +430,7 @@ window.__game = {
     left: st.diffs.length - st.found.size, score: st.score, streak: st.streak,
     wrong: st.wrong, hints: st.hints, hintId: st.hintId, hintT: +st.hintT.toFixed(2),
     timeLeft: Math.round(st.timeLeft), loupe: st.loupe, accused: st.accused,
-    shake: +st.shake.toFixed(2), flash: !!st.flash, audio: audio.state(),
+    shake: +st.shake.toFixed(2), flash: !!st.flash, particles: st.particles.length, audio: audio.state(),
     diffs: st.diffs.map(d => ({ id: d.id, tell: d.tell, x: Math.round(d.x), y: Math.round(d.y) })),
     culprit: CROSSINGS[st.crossing].culprit, mode: CROSSINGS[st.crossing].mode.id,
     tellCounts: TELL_COUNTS,
