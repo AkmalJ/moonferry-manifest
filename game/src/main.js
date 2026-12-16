@@ -17,7 +17,7 @@ const st = {
   timeLeft: 240, wrong: 0, pops: [], flash: null, t: 0, shake: 0,
   mouse: { x: 640, y: 360 }, loupe: false, accused: null, starsEarned: 0,
   progress: JSON.parse(localStorage.getItem('moonferry-progress') || '{}'),
-  buttons: {}, atlasRects: [], accuseRects: [], muted: false, startedAt: 0,
+  buttons: {}, hudButtons: {}, atlasRects: [], accuseRects: [], muted: false, startedAt: 0,
 };
 
 function loadCrossing(i, keepScore = false) {
@@ -115,7 +115,10 @@ function onClick(x, y) {
     else if (inRect(x, y, st.buttons.atlas)) st.screen = 'atlas';
     return;
   }
-  // play
+  // play: top control pills are clickable (hint / loupe / sound)
+  if (inRect(x, y, st.hudButtons.hint)) { useHint(); return; }
+  if (inRect(x, y, st.hudButtons.loupe)) { st.loupe = !st.loupe; return; }
+  if (inRect(x, y, st.hudButtons.sound)) { st.muted = audio.toggleMute(); return; }
   const p = panelAt(x, y);
   if (!p) return;
   const d = st.diffs

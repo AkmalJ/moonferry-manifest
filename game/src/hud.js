@@ -56,53 +56,116 @@ export function drawMagnifierIcon(g, x, y, r, color = GOLD) {
   g.restore();
 }
 
-const MODE_SHORT = {
-  calm: 'standard rules', fog: 'fog over the arrival', rush: 'the bell rings at 150s',
+const MODE_RULE = {
+  calm: 'standard rules', fog: 'fog on the arrival', rush: 'bell rings at 150s',
   keen: 'loupe open · 5 hints', dark: 'lantern light only', hands: '6 hints · miss −10s',
 };
+
+// Hint bulb icon: glowing lamp + screw base, readable at HUD size.
+export function drawBulbIcon(g, x, y, r, lit = true) {
+  g.save(); g.lineCap = 'round';
+  if (lit) {
+    const glow = g.createRadialGradient(x, y - r * 0.2, 2, x, y - r * 0.2, r * 1.9);
+    glow.addColorStop(0, 'rgba(255,233,94,0.55)'); glow.addColorStop(1, 'rgba(255,233,94,0)');
+    g.fillStyle = glow; g.fillRect(x - r * 2, y - r * 2.2, r * 4, r * 4);
+    g.strokeStyle = '#ffe95e'; g.lineWidth = r * 0.22;
+    for (const a of [-2.5, -1.85, -1.2, -0.55, 0.1]) {
+      g.beginPath();
+      g.moveTo(x + Math.cos(a) * r * 1.25, y - r * 0.2 + Math.sin(a) * r * 1.25);
+      g.lineTo(x + Math.cos(a) * r * 1.6, y - r * 0.2 + Math.sin(a) * r * 1.6);
+      g.stroke();
+    }
+  }
+  g.beginPath(); g.arc(x, y - r * 0.2, r, 0, 7);
+  g.fillStyle = lit ? '#ffe95e' : 'rgba(160,168,200,0.35)'; g.fill();
+  g.strokeStyle = INK; g.lineWidth = r * 0.3; g.stroke();
+  g.strokeStyle = lit ? '#c97e2c' : '#8a90b8'; g.lineWidth = r * 0.24;
+  g.beginPath(); g.moveTo(x - r * 0.42, y + r * 0.18); g.lineTo(x, y - r * 0.55); g.lineTo(x + r * 0.42, y + r * 0.18); g.stroke();
+  g.fillStyle = '#c9973f'; rr(g, x - r * 0.48, y + r * 0.78, r * 0.96, r * 0.62, r * 0.2); g.fill();
+  g.strokeStyle = INK; g.lineWidth = r * 0.22; rr(g, x - r * 0.48, y + r * 0.78, r * 0.96, r * 0.62, r * 0.2); g.stroke();
+  g.restore();
+}
+
+// Speaker icon with sound arcs (or a red slash when muted).
+export function drawSpeakerIcon(g, x, y, r, muted = false) {
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(x - r * 1.05, y - r * 0.42); g.lineTo(x - r * 0.38, y - r * 0.42);
+  g.lineTo(x + r * 0.42, y - r * 1.05); g.lineTo(x + r * 0.42, y + r * 1.05);
+  g.lineTo(x - r * 0.38, y + r * 0.42); g.lineTo(x - r * 1.05, y + r * 0.42);
+  g.closePath();
+  g.fillStyle = muted ? 'rgba(255,138,122,0.5)' : '#9fe8c0'; g.fill();
+  g.strokeStyle = INK; g.lineWidth = r * 0.3; g.stroke();
+  if (muted) {
+    g.strokeStyle = '#ff3b30'; g.lineWidth = r * 0.42;
+    g.beginPath(); g.moveTo(x + r * 0.62, y - r * 0.72); g.lineTo(x + r * 1.5, y + r * 0.72); g.stroke();
+    g.beginPath(); g.moveTo(x + r * 1.5, y - r * 0.72); g.lineTo(x + r * 0.62, y + r * 0.72); g.stroke();
+  } else {
+    g.strokeStyle = '#9fe8c0'; g.lineWidth = r * 0.34;
+    g.beginPath(); g.arc(x + r * 0.5, y, r * 0.72, -0.85, 0.85); g.stroke();
+    g.beginPath(); g.arc(x + r * 0.5, y, r * 1.22, -0.85, 0.85); g.stroke();
+  }
+  g.restore();
+}
 
 export function drawTopHud(g, st) {
   const c = CROSSINGS[st.crossing], route = ROUTES[c.route];
   plaque(g, 14, 8, 1252, 50);
-  // v7 simple grid, four zones only: title+mode | giant counter | time+score | controls.
-  // Streak/hints/miss live in the footer; nothing competes with the counter.
+  // v12 five zoned cells, one hierarchy each:
+  // title+mode(rule) | giant counter | crossing progress | time+score | controls.
   g.strokeStyle = 'rgba(255,214,140,0.22)'; g.lineWidth = 1.4;
-  for (const dx of [452, 726, 956]) {
+  for (const dx of [438, 646, 782, 966]) {
     g.beginPath(); g.moveTo(dx, 16); g.lineTo(dx, 50); g.stroke();
   }
-  text(g, 'MOONFERRY MANIFEST', 34, 24, 20, GOLD);
-  text(g, `${route.name} · Crossing ${st.crossing + 1}/72 · “${c.name}”`, 34, 45, 13, '#dbe4ff', 'left', 'normal');
-  // mode chip, one line, right-aligned in the title zone
-  g.fillStyle = 'rgba(255,93,143,0.30)'; rr(g, 344, 17, 92, 32, 16); g.fill();
-  g.strokeStyle = '#ff5d8f'; g.lineWidth = 1.8; rr(g, 344, 17, 92, 32, 16); g.stroke();
-  text(g, `✦ ${c.mode.tag}`, 390, 34, 15, '#ffe3ee', 'center');
-  // giant counter pill: the one dominant number, centre of the bar
+  text(g, 'MOONFERRY MANIFEST', 32, 23, 19, GOLD);
+  text(g, `${route.name} · “${c.name}”`, 32, 44, 13, '#dbe4ff', 'left', 'normal');
+  // mode chip carries its rule, so the mode teaches itself in-frame
+  g.fillStyle = 'rgba(255,93,143,0.30)'; rr(g, 288, 13, 138, 40, 14); g.fill();
+  g.strokeStyle = '#ff5d8f'; g.lineWidth = 1.8; rr(g, 288, 13, 138, 40, 14); g.stroke();
+  text(g, `✦ ${c.mode.name.toUpperCase()}`, 357, 25, 13.5, '#ffe3ee', 'center');
+  text(g, MODE_RULE[c.mode.id], 357, 43, 11.5, '#ffd7e6', 'center', 'normal');
+  // giant counter pill: the one dominant number
   const left = st.diffs.length - st.found.size;
   g.save();
   g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 10; g.shadowOffsetY = 3;
-  const mg = g.createLinearGradient(0, 13, 0, 53);
+  const mg = g.createLinearGradient(0, 12, 0, 54);
   mg.addColorStop(0, '#fff3c4'); mg.addColorStop(1, '#e8963c');
-  g.fillStyle = mg; rr(g, 500, 13, 178, 40, 20); g.fill();
+  g.fillStyle = mg; rr(g, 460, 12, 164, 42, 21); g.fill();
   g.restore();
-  g.strokeStyle = INK; g.lineWidth = 3; rr(g, 500, 13, 178, 40, 20); g.stroke();
-  text(g, `${left} LEFT`, 589, 34, 30, INK, 'center');
-  // time + score: label left of value, one line each zone, big values
+  g.strokeStyle = INK; g.lineWidth = 3; rr(g, 460, 12, 164, 42, 21); g.stroke();
+  text(g, `${left} LEFT`, 542, 34, 30, INK, 'center');
+  // crossing progress: big x/72 over a 72-step track, current step marked
+  text(g, 'CROSSING', 714, 17, 10.5, GOLD, 'center');
+  text(g, `${st.crossing + 1} / 72`, 714, 36, 21, PAPER, 'center');
+  const bx = 660, bw = 108;
+  g.fillStyle = 'rgba(255,255,255,0.14)'; rr(g, bx, 47, bw, 6, 3); g.fill();
+  g.fillStyle = GOLD; rr(g, bx, 47, Math.max(6, bw * (st.crossing + 1) / 72), 6, 3); g.fill();
+  g.strokeStyle = 'rgba(255,214,140,0.55)'; g.lineWidth = 1; rr(g, bx, 47, bw, 6, 3); g.stroke();
+  g.beginPath(); g.arc(bx + bw * (st.crossing + 0.5) / 72, 50, 4.6, 0, 7);
+  g.fillStyle = '#ff5d8f'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.stroke();
+  // time + score
   const mm = Math.floor(Math.max(0, st.timeLeft) / 60), ss = String(Math.floor(Math.max(0, st.timeLeft) % 60)).padStart(2, '0');
-  text(g, 'TIME', 792, 19, 11, GOLD, 'center');
-  text(g, `${mm}:${ss}`, 792, 42, 25, st.timeLeft < 30 ? '#ff8a7a' : PAPER, 'center');
-  text(g, 'SCORE', 892, 19, 11, GOLD, 'center');
-  text(g, st.score.toLocaleString('en-US'), 892, 42, 25, PAPER, 'center');
-  // controls: two clear pills, loupe lights up when on
-  g.fillStyle = st.muted ? 'rgba(255,138,122,0.18)' : 'rgba(159,232,192,0.14)';
-  rr(g, 972, 15, 132, 36, 18); g.fill();
-  g.strokeStyle = st.muted ? '#ff8a7a' : 'rgba(159,232,192,0.65)'; g.lineWidth = 1.8;
-  rr(g, 972, 15, 132, 36, 18); g.stroke();
-  text(g, st.muted ? '♪ OFF · M' : '♪ ON · M', 1038, 34, 15, st.muted ? '#ff8a7a' : '#9fe8c0', 'center');
-  g.fillStyle = st.loupe ? 'rgba(255,184,77,0.95)' : 'rgba(255,184,77,0.14)';
-  rr(g, 1116, 15, 134, 36, 18); g.fill();
-  g.strokeStyle = GOLD; g.lineWidth = 1.8; rr(g, 1116, 15, 134, 36, 18); g.stroke();
-  drawMagnifierIcon(g, 1146, 32, 9, st.loupe ? INK : GOLD);
-  text(g, 'LOUPE · L', 1198, 34, 15, st.loupe ? INK : '#ffeec2', 'center');
+  text(g, 'TIME', 830, 19, 11, GOLD, 'center');
+  text(g, `${mm}:${ss}`, 830, 42, 25, st.timeLeft < 30 ? '#ff8a7a' : PAPER, 'center');
+  text(g, 'SCORE', 918, 19, 11, GOLD, 'center');
+  text(g, st.score.toLocaleString('en-US'), 918, 42, 25, PAPER, 'center');
+  // controls: three icon pills, each icon + name + key, all clickable
+  const controls = [
+    { id: 'hint', x: 972, label: 'HINT', value: `${st.hints} · H`, on: st.hints > 0, fill: 'rgba(255,233,94,0.16)', edge: st.hints > 0 ? '#ffe95e' : 'rgba(160,168,200,0.5)', color: st.hints > 0 ? '#fff3a6' : '#a0a8c8' },
+    { id: 'loupe', x: 1072, label: 'LOUPE', value: st.loupe ? 'ON · L' : 'OFF · L', on: st.loupe, fill: st.loupe ? 'rgba(255,184,77,0.95)' : 'rgba(255,184,77,0.14)', edge: GOLD, color: st.loupe ? INK : '#ffeec2' },
+    { id: 'sound', x: 1172, label: 'SOUND', value: st.muted ? 'OFF · M' : 'ON · M', on: !st.muted, fill: st.muted ? 'rgba(255,138,122,0.18)' : 'rgba(159,232,192,0.14)', edge: st.muted ? '#ff8a7a' : 'rgba(159,232,192,0.65)', color: st.muted ? '#ff8a7a' : '#9fe8c0' },
+  ];
+  st.hudButtons = {};
+  for (const ctl of controls) {
+    g.fillStyle = ctl.fill; rr(g, ctl.x, 13, 94, 40, 16); g.fill();
+    g.strokeStyle = ctl.edge; g.lineWidth = 1.9; rr(g, ctl.x, 13, 94, 40, 16); g.stroke();
+    if (ctl.id === 'hint') drawBulbIcon(g, ctl.x + 19, 32, 8.5, ctl.on);
+    else if (ctl.id === 'loupe') drawMagnifierIcon(g, ctl.x + 18, 31, 8.5, st.loupe ? INK : GOLD);
+    else drawSpeakerIcon(g, ctl.x + 17, 33, 8.5, st.muted);
+    text(g, ctl.label, ctl.x + 62, 24, 11, ctl.color, 'center');
+    text(g, ctl.value, ctl.x + 62, 43, 15, ctl.color, 'center');
+    st.hudButtons[ctl.id] = { x: ctl.x, y: 13, w: 94, h: 40 };
+  }
 }
 
 export function drawPanelFrame(g, px) {
@@ -265,10 +328,11 @@ export function drawFooter(g, st) {
     text(g, 'Two manifests, one ferry.', 34, 634, 18, '#fff8e6');
     text(g, 'Spot 18 misprints before the bell.', 34, 656, 18, '#fff8e6');
   }
-  // three large stat pills on one aligned row
+  // four large stat pills on one aligned row (hints live in the top
+  // control pills now, so the first pill tracks found progress instead)
   const c = CROSSINGS[st.crossing];
   const pills = [
-    [`HINTS ${st.hints}`, '#9fe8c0'],
+    [`FOUND ${foundList.length}/18`, '#9fe8c0'],
     [`STREAK ×${st.streak}`, '#ffe95e'],
     [`MISS −${c.mode.penalty}s`, '#ff8a7a'],
     ['20 KINDS · C', '#dbe4ff'],
@@ -277,29 +341,49 @@ export function drawFooter(g, st) {
     const x = 34 + i * 128;
     g.fillStyle = 'rgba(255,255,255,0.07)'; rr(g, x, 672, 120, 32, 16); g.fill();
     g.strokeStyle = color; g.lineWidth = 1.8; rr(g, x, 672, 120, 32, 16); g.stroke();
-    text(g, label, x + 60, 689, 15, color, 'center');
+    text(g, label, x + 60, i === 0 ? 686 : 689, 15, color, 'center');
+    if (i === 0) {
+      g.fillStyle = 'rgba(255,255,255,0.16)'; rr(g, x + 14, 696, 92, 4.5, 2.25); g.fill();
+      g.fillStyle = '#9fe8c0'; rr(g, x + 14, 696, Math.max(4.5, 92 * foundList.length / 18), 4.5, 2.25); g.fill();
+    }
   });
   // ferrymen suspect cards + evidence leader (second system at a glance)
   text(g, 'WHO FORGED IT?', 568, 610, 16, GOLD);
   const evs = FERRYMEN.map((f, i) => evidenceFor(st, i));
   const lead = evs.indexOf(Math.max(...evs));
   if (evs[lead] > 0) {
-    g.fillStyle = 'rgba(255,93,143,0.24)'; rr(g, 1012, 597, 240, 21, 10.5); g.fill();
-    g.strokeStyle = '#ff5d8f'; g.lineWidth = 1.6; rr(g, 1012, 597, 240, 21, 10.5); g.stroke();
-    text(g, `👑 LEAD: ${FERRYMEN[lead].name.replace(' the Clerk', '')} · evidence ${evs[lead]}`, 1132, 608, 12.5, '#ffd7e6', 'center');
+    g.save();
+    g.shadowColor = 'rgba(255,93,143,0.55)'; g.shadowBlur = 12;
+    g.fillStyle = 'rgba(255,93,143,0.34)'; rr(g, 996, 595, 256, 25, 12.5); g.fill();
+    g.restore();
+    g.strokeStyle = '#ff5d8f'; g.lineWidth = 2.2; rr(g, 996, 595, 256, 25, 12.5); g.stroke();
+    text(g, `👑 EVIDENCE LEAD: ${FERRYMEN[lead].name.replace(' the Clerk', '')} · ${evs[lead]}`, 1124, 608, 14, '#ffe3ee', 'center');
   }
   FERRYMEN.forEach((f, i) => {
     const cx = 568 + i * 114, cy = 624, ev = evs[i];
-    const hot = ev >= 4 || (ev > 0 && i === lead);
-    g.fillStyle = hot ? 'rgba(255,93,143,0.20)' : 'rgba(255,255,255,0.05)';
-    rr(g, cx, cy, 108, 80, 10); g.fill();
-    g.strokeStyle = hot ? '#ff5d8f' : 'rgba(255,214,140,0.45)'; g.lineWidth = hot ? 2.6 : 1.6;
+    const isLead = ev > 0 && i === lead;
+    const hot = ev >= 4 || isLead;
+    if (isLead) {
+      g.save();
+      g.shadowColor = 'rgba(255,93,143,0.75)'; g.shadowBlur = 16;
+      g.fillStyle = 'rgba(255,93,143,0.30)'; rr(g, cx, cy, 108, 80, 10); g.fill();
+      g.restore();
+    } else {
+      g.fillStyle = hot ? 'rgba(255,93,143,0.20)' : 'rgba(255,255,255,0.05)';
+      rr(g, cx, cy, 108, 80, 10); g.fill();
+    }
+    g.strokeStyle = isLead ? '#ffe95e' : hot ? '#ff5d8f' : 'rgba(255,214,140,0.45)';
+    g.lineWidth = isLead ? 3.6 : hot ? 2.6 : 1.6;
     rr(g, cx, cy, 108, 80, 10); g.stroke();
     ferrymanPortrait(g, f, cx + 54, cy + 23, 0.74);
-    if (i === lead && ev > 0) {
-      g.beginPath(); g.arc(cx + 97, cy + 10, 10, 0, 7); g.fillStyle = '#ffe95e'; g.fill();
-      g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke();
-      text(g, '👑', cx + 97, cy + 10.5, 11, INK, 'center');
+    if (isLead) {
+      // LEAD ribbon + crown badge: the leader reads at a glance, even small
+      g.fillStyle = '#ffe95e'; rr(g, cx + 3, cy + 3, 39, 17, 8); g.fill();
+      g.strokeStyle = INK; g.lineWidth = 1.8; rr(g, cx + 3, cy + 3, 39, 17, 8); g.stroke();
+      text(g, '★LEAD', cx + 22.5, cy + 12, 10.5, INK, 'center');
+      g.beginPath(); g.arc(cx + 96, cy + 11, 11.5, 0, 7); g.fillStyle = '#ffe95e'; g.fill();
+      g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+      text(g, '👑', cx + 96, cy + 11.5, 12.5, INK, 'center');
     }
     text(g, f.name.replace(' the Clerk', ''), cx + 54, cy + 55, 16.5, '#fff8e6', 'center');
     // signature pair fitted to card width (long pairs were clipped)
@@ -309,8 +393,9 @@ export function drawFooter(g, st) {
     while (g.measureText(sig).width > 102 && sigSize > 9) { sigSize -= 0.5; g.font = `bold ${sigSize}px Georgia, serif`; }
     text(g, sig, cx + 54, cy + 67, sigSize, GOLD, 'center');
     for (let d = 0; d < 6; d++) {
-      g.beginPath(); g.arc(cx + 29 + d * 10, cy + 75, 3.6, 0, 7);
+      g.beginPath(); g.arc(cx + 27 + d * 11, cy + 73.5, isLead ? 4.2 : 3.6, 0, 7);
       g.fillStyle = d < ev ? '#ff5d8f' : 'rgba(255,255,255,0.22)'; g.fill();
+      if (isLead && d < ev) { g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.stroke(); }
     }
   });
 }
