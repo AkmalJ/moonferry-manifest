@@ -515,22 +515,29 @@ export function drawTitle(g, st, scene) {
 
 export function drawAtlas(g, st) {
   drawBackground(g);
-  text(g, 'THE 72-CROSSING ATLAS', 640, 34, 34, GOLD, 'center');
-  text(g, `6 routes × 12 crossings · ${TOTAL_MISPRINTS.toLocaleString('en-US')} misprints · 20 tell kinds · 6 modes · 6 ferrymen — every crossing proven below`, 640, 64, 17.5, '#fff8e6', 'center');
-  const x0 = 148, y0 = 86, tw = 88, th = 88, gap = 5;
+  text(g, 'THE 72-CROSSING ATLAS', 640, 29, 33, GOLD, 'center');
+  text(g, `6 routes × 12 crossings · ${TOTAL_MISPRINTS.toLocaleString('en-US')} misprints · 20 tell kinds · 6 modes · 6 ferrymen — every crossing proven below`, 640, 56, 17.5, '#fff8e6', 'center');
+  const x0 = 148, y0 = 70, tw = 88, th = 94, gap = 5;
   st.atlasRects = [];
-  // route rail: one named route card per row, never clipped
+  // v18 route grouping: a tinted band + accent spine per route row, so
+  // the six routes read as six families before any card is read.
   ROUTES.forEach((route, r) => {
     const y = y0 + r * (th + gap);
+    g.save(); g.globalAlpha = 0.13; g.fillStyle = route.accent;
+    rr(g, 8, y - 3, 1264, th + 6, 16); g.fill(); g.restore();
+    g.save(); g.globalAlpha = 0.45; g.strokeStyle = route.accent; g.lineWidth = 1.6;
+    rr(g, 8, y - 3, 1264, th + 6, 16); g.stroke(); g.restore();
     const grad = g.createLinearGradient(14, y, 140, y + th);
     grad.addColorStop(0, route.sky[1]); grad.addColorStop(1, route.water[1]);
     g.fillStyle = grad; rr(g, 14, y, 126, th, 12); g.fill();
-    g.strokeStyle = route.accent; g.lineWidth = 2; rr(g, 14, y, 126, th, 12); g.stroke();
+    g.strokeStyle = route.accent; g.lineWidth = 2.6; rr(g, 14, y, 126, th, 12); g.stroke();
+    g.fillStyle = route.accent; rr(g, 14, y, 7, th, 3); g.fill();
     const words = route.name.toUpperCase().split(' ');
-    text(g, words[0], 77, y + 24, 16, route.accent, 'center');
-    text(g, words.slice(1).join(' '), 77, y + 45, 16, '#fff8e6', 'center');
-    text(g, `✦ ${route.landmark} ✦`, 77, y + 65, 12.5, '#cdd8ff', 'center', 'normal');
-    text(g, '12 crossings · 216 lies', 77, y + 80, 11.5, '#ffeec2', 'center');
+    text(g, `ROUTE ${r + 1}`, 80, y + 15, 11, route.accent, 'center');
+    text(g, words[0], 80, y + 34, 16.5, route.accent, 'center');
+    text(g, words.slice(1).join(' '), 80, y + 55, 16.5, '#fff8e6', 'center');
+    text(g, `✦ ${route.landmark} ✦`, 80, y + 74, 13, '#cdd8ff', 'center', 'normal');
+    text(g, '12 crossings · 216 lies', 80, y + 88, 11.5, '#ffeec2', 'center');
   });
   const coats = ['#e4572e', '#2e86ab', '#f2c14e', '#7fb069', '#bc4b8c', '#5e60ce', '#e07a5f', '#3d8bfd'];
   CROSSINGS.forEach((c, i) => {
@@ -546,23 +553,27 @@ export function drawAtlas(g, st) {
     g.globalAlpha = 1;
     // painted card: seeded brush sweeps so thumbnails read as paintings
     g.lineCap = 'round';
-    for (let b = 0; b < 7; b++) {
+    for (let b = 0; b < 4; b++) {
       const bx = x + rnd() * tw, by = y + rnd() * th, bl = 10 + rnd() * 26;
-      g.strokeStyle = rnd() > 0.5 ? 'rgba(255,238,196,0.05)' : 'rgba(6,10,38,0.07)';
-      g.lineWidth = 1.4 + rnd() * 1.8;
+      g.strokeStyle = rnd() > 0.5 ? 'rgba(255,238,196,0.035)' : 'rgba(6,10,38,0.05)';
+      g.lineWidth = 1.2 + rnd() * 1.4;
       g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + bl, by + (rnd() - 0.5) * 5); g.stroke();
     }
     // composition variety: hills, moon bank and ferry scale/heading
     // change by route+leg so 72 cards are not one template recoloured.
     g.fillStyle = 'rgba(8,14,40,0.55)';
-    g.beginPath(); g.moveTo(x, y + 58);
-    for (let hx = 0; hx <= tw; hx += 24) g.lineTo(x + hx, y + 44 + Math.sin(hx * 0.05 + c.seed) * 9);
-    g.lineTo(x + tw, y + 58); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(x, y + 63);
+    for (let hx = 0; hx <= tw; hx += 24) g.lineTo(x + hx, y + 48 + Math.sin(hx * 0.05 + c.seed) * 9);
+    g.lineTo(x + tw, y + 63); g.closePath(); g.fill();
     const mx = c.route % 2 ? x + tw - 30 - (c.leg % 3) * 7 : x + 24 + (c.leg % 3) * 8, my = y + 19 + (c.leg % 2) * 5;
     g.beginPath(); g.arc(mx, my, 11, 0, 7); g.fillStyle = '#ffedb3'; g.fill();
     if (c.leg % 4) { g.save(); g.beginPath(); g.arc(mx, my, 11, 0, 7); g.clip(); g.fillStyle = route.sky[1]; g.beginPath(); g.arc(mx + (c.leg % 4) * 6, my - 2, 10, 0, 7); g.fill(); g.restore(); }
-    // route landmark silhouette on the bank opposite the moon
-    const lx = c.route % 2 ? x + 24 : x + tw - 24, base = y + 58;
+    // v18: route landmark bigger on the bank opposite the moon, with an
+    // accent halo so the route reads from the silhouette alone.
+    const lx = route.landmark === 'crane' ? x + 40 : (c.route % 2 ? x + 23 : x + tw - 23), base = y + 63;
+    g.save(); g.globalAlpha = 0.20; g.fillStyle = route.accent;
+    g.beginPath(); g.arc(lx, base - 30, 27, 0, 7); g.fill(); g.restore();
+    g.save(); g.translate(lx, base); g.scale(1.16, 1.16); g.translate(-lx, -base);
     g.fillStyle = 'rgba(8,14,40,0.95)'; g.strokeStyle = 'rgba(8,14,40,0.95)';
     if (route.landmark === 'lighthouse') {
       g.beginPath(); g.moveTo(lx - 8, base); g.lineTo(lx - 5, base - 40); g.lineTo(lx + 5, base - 40); g.lineTo(lx + 8, base); g.closePath(); g.fill();
@@ -591,6 +602,10 @@ export function drawAtlas(g, st) {
       g.lineWidth = 1.8; g.beginPath(); g.moveTo(lx - 24, base - 48); g.lineTo(lx - 24, base - 32); g.stroke();
       g.fillStyle = '#b07d4f'; g.fillRect(lx - 31, base - 32, 14, 12);
     }
+    // lit windows on the landmark, crisp accent dots (anti-blur)
+    g.fillStyle = route.accent;
+    for (const [dx, dy] of [[-4, -12], [4, -22], [-3, -32]]) { g.beginPath(); g.arc(lx + dx, base + dy, 1.9, 0, 7); g.fill(); }
+    g.restore();
     // v14: per-leg sky event so cards differ beyond palette — aurora
     // band, meteor, cloud bank or bird flock by leg.
     if (c.leg % 4 === 0) {
@@ -621,10 +636,10 @@ export function drawAtlas(g, st) {
     // heading flips and scale breathes by leg (composition variety)
     // v13: ferry fills the card (scale 0.8-0.92 -> 0.98-1.08), cabin is
     // painted route-tinted wood like the panel, cast heads bigger.
-    const fx = x - 2 + (c.leg % 3) * 3, fy = y + 52;
+    const fx = x - 2 + (c.leg % 3) * 3, fy = y + 57 + ((c.leg % 3) - 1) * 2;
     g.save();
     g.translate(x + tw / 2, fy);
-    g.scale((c.route % 2 ? -1 : 1) * (0.92 + (c.leg % 3) * 0.04), 1.02 + (c.route % 3) * 0.05);
+    g.scale((c.route % 2 ? -1 : 1) * (0.90 + (c.leg % 4) * 0.035), 1.04 + (c.route % 3) * 0.04);
     g.translate(-(x + tw / 2), -fy);
     g.fillStyle = route.hull; g.strokeStyle = INK; g.lineWidth = 1.8;
     g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + 92, fy); g.lineTo(fx + 80, fy + 15); g.lineTo(fx + 12, fy + 15); g.closePath(); g.fill(); g.stroke();
@@ -646,6 +661,14 @@ export function drawAtlas(g, st) {
     g.strokeStyle = 'rgba(235,248,255,0.75)'; g.lineWidth = 2; g.lineCap = 'round';
     for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(fx + 88 + k * 3, fy + 14 + k * 3, 7 - k, Math.PI * 1.05, Math.PI * 1.8); g.stroke(); }
     g.fillStyle = route.roof; g.beginPath(); g.moveTo(fx + 8, fy - 18); g.quadraticCurveTo(fx + 46, fy - 32, fx + 84, fy - 18); g.closePath(); g.fill(); g.stroke();
+    // v18 route pennant on the cabin mast: shape/colour by route+leg.
+    g.strokeStyle = INK; g.lineWidth = 2; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(fx + 46, fy - 30); g.lineTo(fx + 46, fy - 47); g.stroke();
+    g.fillStyle = route.accent; g.strokeStyle = INK; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(fx + 46, fy - 47);
+    if (c.leg % 2) { g.lineTo(fx + 60, fy - 43); g.lineTo(fx + 46, fy - 39); }
+    else { g.lineTo(fx + 58, fy - 45); g.lineTo(fx + 52, fy - 42); g.lineTo(fx + 58, fy - 39); g.lineTo(fx + 46, fy - 39); }
+    g.closePath(); g.fill(); g.stroke();
     // v15 ferry reflection under every atlas card.
     g.save(); g.globalAlpha = 0.22; g.fillStyle = route.hull;
     g.beginPath(); g.moveTo(fx + 8, fy + 18); g.lineTo(fx + 84, fy + 18); g.lineTo(fx + 74, fy + 27); g.lineTo(fx + 18, fy + 27); g.closePath(); g.fill();
@@ -654,38 +677,46 @@ export function drawAtlas(g, st) {
     g.restore();
     for (let p = 0; p < 6; p++) {
       const px = fx + 18 + p * 11.4;
+      // v18 cast alive: heads bob by leg+passenger, one passenger waves.
+      const hy = fy - 27 + (((p + c.leg) % 3) - 1) * 1.7;
       const headC = ['#f2c79b', '#8a6a4a', '#e07a3f', '#5a5f7a', '#58b368', '#8a5f38'][p];
       // v15 species silhouettes on atlas heads (ears / frog eyes / hat),
       // so the catalogue cast reads as the game's cast, not plain dots.
       g.fillStyle = headC; g.strokeStyle = INK; g.lineWidth = 1.2;
       if (p === 1 || p === 2 || p === 3) {
         for (const d of [-1, 1]) {
-          g.beginPath(); g.moveTo(px + d * 6.4, fy - 31); g.lineTo(px + d * 5.2, fy - 40); g.lineTo(px + d * 1.4, fy - 33.4); g.closePath(); g.fill(); g.stroke();
+          g.beginPath(); g.moveTo(px + d * 6.6, hy - 4); g.lineTo(px + d * 5.4, hy - 13.5); g.lineTo(px + d * 1.4, hy - 6.6); g.closePath(); g.fill(); g.stroke();
         }
       } else if (p === 4) {
-        for (const d of [-1, 1]) { g.beginPath(); g.arc(px + d * 4.6, fy - 34.4, 3.1, 0, 7); g.fill(); g.stroke(); }
+        for (const d of [-1, 1]) { g.beginPath(); g.arc(px + d * 4.8, hy - 7.6, 3.3, 0, 7); g.fill(); g.stroke(); }
       } else if (p === 5) {
-        for (const d of [-1, 1]) { g.beginPath(); g.arc(px + d * 6.2, fy - 33, 3.4, 0, 7); g.fill(); g.stroke(); }
+        for (const d of [-1, 1]) { g.beginPath(); g.arc(px + d * 6.4, hy - 6.2, 3.6, 0, 7); g.fill(); g.stroke(); }
       }
-      g.beginPath(); g.arc(px, fy - 27, 7.8, 0, 7); g.fillStyle = headC; g.fill();
-      g.strokeStyle = INK; g.lineWidth = 1.3; g.stroke();
+      g.beginPath(); g.arc(px, hy, 8.2, 0, 7); g.fillStyle = headC; g.fill();
+      g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke();
       if (p === 0) { // ferryman cap
-        g.fillStyle = '#37415e'; g.beginPath(); g.arc(px, fy - 31.4, 7.4, Math.PI, 0); g.fill(); g.stroke();
-        g.fillRect(px - 8.4, fy - 32.4, 16.8, 2.6);
+        g.fillStyle = '#37415e'; g.beginPath(); g.arc(px, hy - 4.6, 7.8, Math.PI, 0); g.fill(); g.stroke();
+        g.fillRect(px - 8.8, hy - 5.6, 17.6, 2.8);
       }
-      g.fillStyle = 'rgba(255,246,214,0.5)'; g.beginPath(); g.arc(px - 2.4, fy - 29.8, 2.6, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,246,214,0.5)'; g.beginPath(); g.arc(px - 2.6, hy - 3, 2.7, 0, 7); g.fill();
       g.fillStyle = '#1c1c2e';
-      g.beginPath(); g.arc(px - 2.6, fy - 27.6, 1.15, 0, 7); g.fill();
-      g.beginPath(); g.arc(px + 2.6, fy - 27.6, 1.15, 0, 7); g.fill();
+      g.beginPath(); g.arc(px - 2.8, hy - 0.6, 1.3, 0, 7); g.fill();
+      g.beginPath(); g.arc(px + 2.8, hy - 0.6, 1.3, 0, 7); g.fill();
       const coatC = coats[(p * 3 + c.leg + c.route) % coats.length];
       const coatGrad = g.createLinearGradient(px - 6, fy - 20, px + 6, fy - 4);
       coatGrad.addColorStop(0, shade(coatC, 36)); coatGrad.addColorStop(1, shade(coatC, -34));
       g.fillStyle = coatGrad; rr(g, px - 6.4, fy - 20, 12.8, 16, 3.5); g.fill(); g.stroke();
-      // v16 atlas cast: scarf band + arm strokes + coat light edge
-      g.fillStyle = shade(coatC, 58); rr(g, px - 5.6, fy - 20.6, 11.2, 3.6, 1.8); g.fill();
-      g.strokeStyle = shade(coatC, -36); g.lineWidth = 2.6; g.lineCap = 'round';
+      // v16 atlas cast: scarf band + arm strokes + coat light edge;
+      // v18 scarf takes the route accent and one passenger waves.
+      g.fillStyle = p % 2 ? route.accent : shade(coatC, 58); rr(g, px - 5.6, fy - 20.6, 11.2, 3.6, 1.8); g.fill();
+      g.strokeStyle = shade(coatC, -36); g.lineWidth = 2.8; g.lineCap = 'round';
       g.beginPath(); g.moveTo(px - 5.4, fy - 16); g.quadraticCurveTo(px - 8.6, fy - 10, px - 6.4, fy - 5); g.stroke();
-      g.beginPath(); g.moveTo(px + 5.4, fy - 16); g.quadraticCurveTo(px + 8.6, fy - 10, px + 6.4, fy - 5); g.stroke();
+      if (p === c.leg % 6) { // waving arm, raised clear of the head
+        g.beginPath(); g.moveTo(px + 5.4, fy - 16); g.quadraticCurveTo(px + 10.5, fy - 22, px + 9.2, fy - 29); g.stroke();
+        g.fillStyle = headC; g.beginPath(); g.arc(px + 9.2, fy - 30, 2.6, 0, 7); g.fill();
+      } else {
+        g.beginPath(); g.moveTo(px + 5.4, fy - 16); g.quadraticCurveTo(px + 8.6, fy - 10, px + 6.4, fy - 5); g.stroke();
+      }
       g.strokeStyle = 'rgba(255,246,214,0.55)'; g.lineWidth = 1.6;
       g.beginPath(); g.moveTo(px - 5.6, fy - 17); g.lineTo(px - 5.6, fy - 6); g.stroke();
     }
@@ -697,35 +728,40 @@ export function drawAtlas(g, st) {
     g.save(); g.globalAlpha = 0.9;
     if (route.landmark === 'windmill' || route.landmark === 'bridge') {
       g.strokeStyle = route.landmark === 'bridge' ? '#3fae6a' : '#a86a35'; g.lineWidth = 2.6; g.lineCap = 'round';
-      for (let i2 = 0; i2 < 9; i2++) { const rx = x + 8 + rnd() * (tw - 16); g.beginPath(); g.moveTo(rx, y + th - 18); g.quadraticCurveTo(rx + 4, y + th - 34, rx + 9, y + th - 42 - rnd() * 10); g.stroke(); }
+      for (let i2 = 0; i2 < 9; i2++) { const rx = x + 8 + rnd() * (tw - 16); g.beginPath(); g.moveTo(rx, y + th - 23); g.quadraticCurveTo(rx + 4, y + th - 39, rx + 9, y + th - 47 - rnd() * 10); g.stroke(); }
     } else if (route.landmark === 'dome') {
       g.fillStyle = 'rgba(234,247,255,0.92)';
-      for (const ix of [x + 6, x + tw - 44]) { g.beginPath(); g.moveTo(ix, y + th - 18); g.lineTo(ix + 16, y + th - 40); g.lineTo(ix + 38, y + th - 18); g.closePath(); g.fill(); }
+      for (const ix of [x + 6, x + tw - 44]) { g.beginPath(); g.moveTo(ix, y + th - 23); g.lineTo(ix + 16, y + th - 45); g.lineTo(ix + 38, y + th - 23); g.closePath(); g.fill(); }
     } else if (route.landmark === 'pagoda') {
       g.fillStyle = 'rgba(255,179,199,0.9)';
       for (let i2 = 0; i2 < 12; i2++) { g.beginPath(); g.ellipse(x + rnd() * tw, y + 40 + rnd() * 28, 4, 2.2, rnd() * 3, 0, 7); g.fill(); }
     } else if (route.landmark === 'crane') {
       g.fillStyle = 'rgba(201,184,255,0.9)';
-      for (const ix of [x + 10, x + tw - 26]) { g.beginPath(); g.moveTo(ix, y + th - 18); g.lineTo(ix + 8, y + th - 46); g.lineTo(ix + 17, y + th - 18); g.closePath(); g.fill(); }
+      for (const ix of [x + 10, x + tw - 26]) { g.beginPath(); g.moveTo(ix, y + th - 23); g.lineTo(ix + 8, y + th - 51); g.lineTo(ix + 17, y + th - 23); g.closePath(); g.fill(); }
     }
     g.restore();
     // water lanterns + waves
     for (let wv = 0; wv < 5; wv++) {
-      const wx = x + 14 + rnd() * (tw - 28), wy = y + 66 + rnd() * 12;
+      const wx = x + 14 + rnd() * (tw - 28), wy = y + 71 + rnd() * 10;
       g.strokeStyle = 'rgba(190,230,255,0.5)'; g.lineWidth = 1.8;
       g.beginPath(); g.arc(wx, wy, 7, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
     }
-    for (let ln = 0; ln < 3; ln++) { g.beginPath(); g.arc(x + 18 + rnd() * (tw - 36), y + 68 + rnd() * 10, 3.2, 0, 7); g.fillStyle = ['#ffd23f', '#ff5d8f', '#4dd8ff'][ln]; g.fill(); }
-    // name plate
-    g.fillStyle = 'rgba(10,14,40,0.88)'; g.fillRect(x, y + th - 20, tw, 20);
+    for (let ln = 0; ln < 3; ln++) { g.beginPath(); g.arc(x + 18 + rnd() * (tw - 36), y + 73 + rnd() * 9, 3.2, 0, 7); g.fillStyle = ['#ffd23f', '#ff5d8f', '#4dd8ff'][ln]; g.fill(); }
+    // v18 name plate: taller, near-opaque, route-accent top rule so
+    // crossing names stay crisp at catalogue size.
+    const plate = g.createLinearGradient(x, y + th - 23, x, y + th);
+    plate.addColorStop(0, 'rgba(16,22,56,0.96)'); plate.addColorStop(1, 'rgba(7,10,32,0.98)');
+    g.fillStyle = plate; g.fillRect(x, y + th - 23, tw, 23);
+    g.fillStyle = route.accent; g.fillRect(x, y + th - 23, tw, 2.4);
     g.restore();
-    g.strokeStyle = st.crossing === i ? '#ffe95e' : 'rgba(255,214,140,0.55)'; g.lineWidth = st.crossing === i ? 3.4 : 1.6;
-    rr(g, x, y, tw, th, 10); g.stroke();
+    g.save(); g.globalAlpha = st.crossing === i ? 1 : 0.72;
+    g.strokeStyle = st.crossing === i ? '#ffe95e' : route.accent; g.lineWidth = st.crossing === i ? 3.4 : 1.7;
+    rr(g, x, y, tw, th, 10); g.stroke(); g.restore();
     // number badge + stars/misprints pill
-    g.beginPath(); g.arc(x + 11, y + th - 10, 9, 0, 7); g.fillStyle = GOLD; g.fill();
+    g.beginPath(); g.arc(x + 11.5, y + th - 11.5, 9.6, 0, 7); g.fillStyle = GOLD; g.fill();
     g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
-    text(g, String(i + 1), x + 11, y + th - 9.4, 10.5, INK, 'center');
-    text(g, c.name, x + 23, y + th - 9.4, c.name.length > 12 ? 9.8 : 11, '#fff8e6');
+    text(g, String(i + 1), x + 11.5, y + th - 10.9, 11, INK, 'center');
+    text(g, c.name, x + 23.5, y + th - 10.9, c.name.length > 13 ? 9.7 : c.name.length > 11 ? 10.5 : 11.4, '#fff8e6');
     const stars = st.progress[c.index] || 0;
     g.fillStyle = 'rgba(10,14,40,0.85)'; rr(g, x + tw - 44, y + 26, 40, 16, 8); g.fill();
     g.strokeStyle = 'rgba(255,214,140,0.7)'; g.lineWidth = 1.4; rr(g, x + tw - 44, y + 26, 40, 16, 8); g.stroke();
@@ -736,8 +772,8 @@ export function drawAtlas(g, st) {
     text(g, c.mode.tag, x + 31, y + 13.8, 10.5, '#ffeec2', 'center');
     st.atlasRects.push({ x, y, w: tw, h: th, index: i });
   });
-  text(g, `Modes: ${MODES.map(m => m.name).join(' · ')} — click a crossing to sail it`, 640, 686, 15.5, '#cdd8ff', 'center', 'normal');
-  text(g, '18 misprints on every card above — 72 × 18 = 1,296 proven', 640, 706, 15, GOLD, 'center');
+  text(g, `Modes: ${MODES.map(m => m.name).join(' · ')} — click a crossing to sail it`, 640, 683, 15.5, '#cdd8ff', 'center', 'normal');
+  text(g, '18 misprints on every card above — 72 × 18 = 1,296 proven', 640, 704, 15, GOLD, 'center');
 }
 
 export function drawCodex(g, st) {
