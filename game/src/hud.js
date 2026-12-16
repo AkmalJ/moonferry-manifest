@@ -593,21 +593,30 @@ export function drawAtlas(g, st) {
     }
     // ferry with this crossing's cast colours + lantern string;
     // heading flips and scale breathes by leg (composition variety)
-    const fx = x + 2 + (c.leg % 3) * 3, fy = y + 52;
+    // v13: ferry fills the card (scale 0.8-0.92 -> 0.98-1.08), cabin is
+    // painted route-tinted wood like the panel, cast heads bigger.
+    const fx = x - 2 + (c.leg % 3) * 3, fy = y + 52;
     g.save();
     g.translate(x + tw / 2, fy);
-    g.scale((c.leg % 2 ? -1 : 1) * (0.8 + (c.leg % 3) * 0.06), 0.98 + (c.route % 3) * 0.05);
+    g.scale((c.route % 2 ? -1 : 1) * (0.92 + (c.leg % 3) * 0.04), 1.02 + (c.route % 3) * 0.05);
     g.translate(-(x + tw / 2), -fy);
     g.fillStyle = route.hull; g.strokeStyle = INK; g.lineWidth = 1.8;
     g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + 92, fy); g.lineTo(fx + 80, fy + 15); g.lineTo(fx + 12, fy + 15); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#fdf3d8'; rr(g, fx + 14, fy - 19, 64, 19, 4); g.fill(); g.stroke();
+    const cabGrad = g.createLinearGradient(fx + 14, fy - 19, fx + 78, fy);
+    cabGrad.addColorStop(0, shade(route.roof, 58)); cabGrad.addColorStop(1, shade(route.roof, -52));
+    g.fillStyle = cabGrad; rr(g, fx + 14, fy - 19, 64, 19, 4); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,217,138,0.95)';
+    for (let wn = 0; wn < 4; wn++) { rr(g, fx + 20 + wn * 15, fy - 15, 9, 12, 4); g.fill(); }
     g.fillStyle = route.roof; g.beginPath(); g.moveTo(fx + 8, fy - 18); g.quadraticCurveTo(fx + 46, fy - 32, fx + 84, fy - 18); g.closePath(); g.fill(); g.stroke();
     for (let p = 0; p < 6; p++) {
-      const px = fx + 19 + p * 11;
-      g.beginPath(); g.arc(px, fy - 26, 6.6, 0, 7); g.fillStyle = ['#f2c79b', '#8a6a4a', '#e07a3f', '#5a5f7a', '#58b368', '#8a5f38'][p]; g.fill();
+      const px = fx + 18 + p * 11.4;
+      g.beginPath(); g.arc(px, fy - 27, 7.8, 0, 7); g.fillStyle = ['#f2c79b', '#8a6a4a', '#e07a3f', '#5a5f7a', '#58b368', '#8a5f38'][p]; g.fill();
       g.strokeStyle = INK; g.lineWidth = 1.3; g.stroke();
-      g.fillStyle = 'rgba(255,246,214,0.5)'; g.beginPath(); g.arc(px - 2, fy - 28.4, 2.2, 0, 7); g.fill();
-      g.fillStyle = coats[(p * 3 + c.leg + c.route) % coats.length]; rr(g, px - 5.8, fy - 20, 11.6, 15, 3.5); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(255,246,214,0.5)'; g.beginPath(); g.arc(px - 2.4, fy - 29.8, 2.6, 0, 7); g.fill();
+      g.fillStyle = '#1c1c2e';
+      g.beginPath(); g.arc(px - 2.6, fy - 27.6, 1.15, 0, 7); g.fill();
+      g.beginPath(); g.arc(px + 2.6, fy - 27.6, 1.15, 0, 7); g.fill();
+      g.fillStyle = coats[(p * 3 + c.leg + c.route) % coats.length]; rr(g, px - 6.4, fy - 20, 12.8, 16, 3.5); g.fill(); g.stroke();
     }
     g.strokeStyle = 'rgba(16,20,48,0.9)'; g.lineWidth = 1.6;
     g.beginPath(); g.moveTo(fx + 4, fy - 34); g.quadraticCurveTo(fx + 46, fy - 20, fx + 88, fy - 34); g.stroke();

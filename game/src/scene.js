@@ -33,7 +33,7 @@ function buildItems(crossing) {
   add('chimney', 402, 196, { label: 'chimney', c1: '#37415e',});
   add('smoke', 402, 158, { label: 'smoke rings', n: 3, c1: '#eef3ff',});
   add('wheel', 452, 238, { label: 'ship wheel', c1: '#8a5a34',});
-  add('sign', 300, 234, { c1: route.trim, label: 'name board' });
+  add('sign', 300, 188, { c1: route.trim, label: 'name board' }); // v13: roof ridge, clear of the bigger cast
   add('bulbs', 300, 176, { label: 'lantern string', n: 9, c1: '#ffd23f',});
   add('portholes', 300, 306, { label: 'portholes', n: 5, c1: '#ffd98a',});
   add('lifering', 158, 300, { c1: '#ff6b5e', label: 'life ring' });
@@ -45,11 +45,13 @@ function buildItems(crossing) {
   const species = ['human', 'owl', 'fox', 'human', 'cat', 'human', 'frog', 'bear'];
   for (let i = 0; i < 8; i++) {
     const v = (i + crossing.route * 3) % 8; // cast order rotates per route
-    add('passenger', 158 + i * 40.5 + J(3), 330, {
+    add('passenger', 150 + i * 43 + J(3), 330, {
       c1: COATS[(i * 3 + crossing.leg + crossing.route) % COATS.length],
       c2: SKINS[(i + crossing.route) % SKINS.length],
       label: species[v] + ' passenger', variant: v,
-      s: 1.08 + ((i * 7 + crossing.leg) % 5) * 0.085, // real height variety
+      // v13: cast ~17% larger than v12 (avg s 1.25 -> 1.46), shoulders
+      // overlapping like the winners' casts; heads read at 640px.
+      s: 1.28 + ((i * 7 + crossing.leg) % 5) * 0.09,
     });
   }
   add('cat', flipBank ? 112 : 486, 330, { c1: '#f4a259', label: 'ship cat' });
@@ -88,19 +90,24 @@ function buildItems(crossing) {
   // Route composition: the ferry itself sits differently on every route —
   // shifted, lowered, stretched or narrowed — so panels differ in layout,
   // not just palette. Hull is drawn with the same transform (drawPanel).
+  // v13: heading itself flips on odd routes (bow faces the other bank)
+  // and offsets widen — composition differs by route at a glance, not
+  // by palette. Mirror is baked into item x + it.mirror so diff coords,
+  // click targets and tell flips all stay truthful.
   const LAYOUTS = [
-    { dx: 0, dy: 0, sx: 1 },      // harbour: centred, classic
-    { dx: -30, dy: 12, sx: 0.93 }, // ember: low, left, narrow
-    { dx: 12, dy: -8, sx: 1.02 },  // glacier: high, right, wide
-    { dx: 0, dy: 18, sx: 0.9 },    // canal: low under the arch, small
-    { dx: -18, dy: -14, sx: 0.97 },// rosewater: raised, left
-    { dx: 20, dy: 6, sx: 1.02 },   // starfall: right, wide
+    { dx: 0, dy: 0, sx: 1, flip: false },     // harbour: centred, classic
+    { dx: -34, dy: 14, sx: 0.92, flip: true },// ember: low, left, reversed
+    { dx: -8, dy: -14, sx: 0.98, flip: false },// glacier: raised, wide
+    { dx: 0, dy: 22, sx: 0.88, flip: true },  // canal: low under arch, reversed
+    { dx: -24, dy: -16, sx: 0.95, flip: false },// rosewater: raised, left
+    { dx: -12, dy: 8, sx: 0.97, flip: true }, // starfall: reversed
   ];
   const layout = LAYOUTS[crossing.route];
   const FERRY = ['mast', 'flag', 'chimney', 'smoke', 'wheel', 'sign', 'bulbs', 'portholes', 'lifering', 'anchor', 'rope', 'passenger', 'cat', 'umbrella', 'telescope', 'crate', 'barrel', 'sack', 'deckLamps', 'bunting'];
   for (const it of items) {
     if (!FERRY.includes(it.type)) continue;
     it.x = 300 + (it.x - 300) * layout.sx + layout.dx;
+    if (layout.flip) { it.x = PW - it.x; it.mirror = true; }
     it.y += layout.dy;
   }
   return { items, route, layout };
@@ -473,23 +480,45 @@ function drawFerryHull(g, route) {
   g.beginPath(); g.moveTo(58, 330); g.lineTo(542, 330); g.lineTo(522, 318); g.lineTo(78, 318); g.closePath(); g.fill();
   g.strokeStyle = 'rgba(255,214,150,0.4)'; g.lineWidth = 1.8;
   for (let x = 104; x < 520; x += 36) { g.beginPath(); g.moveTo(x, 330); g.lineTo(x + 10, 319); g.stroke(); }
-  // cabin
-  const cg = g.createLinearGradient(0, 218, 0, 330);
-  cg.addColorStop(0, '#fdf3d8'); cg.addColorStop(1, '#e8cf9e');
+  // cabin — v13: painted route-tinted wood, mid-tone so the cast pops
+  // against it (v12's flat cream slab was the panel's biggest flat area).
+  const cg = g.createLinearGradient(150, 218, 450, 330);
+  cg.addColorStop(0, shade(route.roof, 58)); cg.addColorStop(0.55, shade(route.roof, 6));
+  cg.addColorStop(1, shade(route.roof, -52));
   g.fillStyle = cg; rr(g, 150, 218, 300, 112, 10); g.fill(); g.strokeStyle = OUT; g.lineWidth = 3; g.stroke();
-  // cabin windows with warm light + tiny silhouettes
+  g.save(); rr(g, 150, 218, 300, 112, 10); g.clip();
+  // horizontal brush sweeps + plank seams: painted timber, not a slab
+  g.lineCap = 'round';
+  for (let i = 0; i < 46; i++) {
+    const y = 224 + (i * 37) % 102, x = 154 + (i * 53) % 210, len = 34 + (i * 29) % 64;
+    g.strokeStyle = i % 2 ? 'rgba(255,246,214,0.13)' : 'rgba(6,10,38,0.16)';
+    g.lineWidth = 3 + (i % 4);
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + len / 2, y + ((i % 5) - 2) * 2, x + len, y); g.stroke();
+  }
+  g.strokeStyle = 'rgba(10,14,38,0.34)'; g.lineWidth = 2.2;
+  for (let y = 240; y < 330; y += 22) { g.beginPath(); g.moveTo(150, y); g.lineTo(450, y); g.stroke(); }
+  const cabinShade = g.createLinearGradient(0, 218, 0, 330);
+  cabinShade.addColorStop(0, 'rgba(6,10,38,0.30)'); cabinShade.addColorStop(0.24, 'rgba(6,10,38,0)');
+  cabinShade.addColorStop(0.82, 'rgba(6,10,38,0)'); cabinShade.addColorStop(1, 'rgba(6,10,38,0.38)');
+  g.fillStyle = cabinShade; g.fillRect(150, 218, 300, 112);
+  g.restore();
+  // cabin windows: tall arches, warm gradient light, bigger silhouettes
   for (let i = 0; i < 5; i++) {
-    const x = 172 + i * 56;
-    g.fillStyle = '#ffd98a'; rr(g, x, 272, 40, 42, 8); g.fill(); g.strokeStyle = OUT; g.lineWidth = 2; g.stroke();
-    g.fillStyle = 'rgba(90,50,20,0.75)';
-    g.beginPath(); g.arc(x + 20, 296, 8, 0, 7); g.fill(); rr(g, x + 10, 302, 20, 12, 5); g.fill();
-    gloss(g, x + 12, 282, 9, 5);
+    const x = 170 + i * 56;
+    const wg = g.createLinearGradient(0, 256, 0, 318);
+    wg.addColorStop(0, '#fff3c4'); wg.addColorStop(0.6, '#ffd98a'); wg.addColorStop(1, '#e89a4d');
+    g.fillStyle = wg;
+    g.beginPath(); g.moveTo(x, 318); g.lineTo(x, 278); g.arc(x + 21, 278, 21, Math.PI, 0); g.lineTo(x + 42, 318); g.closePath();
+    g.fill(); g.strokeStyle = OUT; g.lineWidth = 2.6; g.stroke();
+    g.fillStyle = 'rgba(90,50,20,0.82)';
+    g.beginPath(); g.arc(x + 21, 296, 9.5, 0, 7); g.fill(); rr(g, x + 9, 303, 24, 15, 6); g.fill();
+    gloss(g, x + 13, 272, 9, 6);
     // curtains + window cross frame
     g.fillStyle = 'rgba(140,47,57,0.9)';
-    g.beginPath(); g.moveTo(x, 272); g.lineTo(x + 11, 272); g.quadraticCurveTo(x + 6, 293, x, 314); g.closePath(); g.fill();
-    g.beginPath(); g.moveTo(x + 40, 272); g.lineTo(x + 29, 272); g.quadraticCurveTo(x + 34, 293, x + 40, 314); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(x, 266); g.lineTo(x + 12, 260); g.quadraticCurveTo(x + 6, 292, x, 318); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(x + 42, 266); g.lineTo(x + 30, 260); g.quadraticCurveTo(x + 36, 292, x + 42, 318); g.closePath(); g.fill();
     g.strokeStyle = 'rgba(90,50,20,0.8)'; g.lineWidth = 2.4;
-    g.beginPath(); g.moveTo(x + 20, 272); g.lineTo(x + 20, 314); g.moveTo(x, 293); g.lineTo(x + 40, 293); g.stroke();
+    g.beginPath(); g.moveTo(x + 21, 258); g.lineTo(x + 21, 318); g.moveTo(x, 292); g.lineTo(x + 42, 292); g.stroke();
   }
   // cabin wall panelling + rivet rows
   g.strokeStyle = 'rgba(122,84,40,0.45)'; g.lineWidth = 2;
@@ -624,10 +653,13 @@ const DRAW = {
     circ(g, it.x, it.y, 6, '#ffd23f');
   },
   sign(g, it) {
+    // counter-mirror on flipped routes so the name never reads backwards
+    if (it.mirror) { g.save(); g.translate(2 * it.x, 0); g.scale(-1, 1); }
     g.fillStyle = '#3a2a4e'; rr(g, it.x - 74, it.y - 17, 148, 34, 9); g.fill(); g.strokeStyle = it.c1; g.lineWidth = 3; g.stroke();
     g.fillStyle = '#ffeec2'; g.font = 'bold 17px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('MOONFERRY', it.x, it.y + 1);
     circ(g, it.x - 62, it.y, 4, it.c1, false); circ(g, it.x + 62, it.y, 4, it.c1, false);
+    if (it.mirror) g.restore();
   },
   bulbs(g, it) {
     const n = it.n || 9, cols = ['#ffd23f', '#ff5d8f', '#4dd8ff', '#8dff6a', '#ff9f43'];
@@ -677,11 +709,11 @@ const DRAW = {
     const grad = g.createLinearGradient(x, base - 62 * s, x, base);
     grad.addColorStop(0, it.c1); grad.addColorStop(1, shade(it.c1, -38));
     g.fillStyle = grad; g.strokeStyle = OUT; g.lineWidth = 2.4;
-    g.beginPath(); g.moveTo(x - 16 * s, base); g.quadraticCurveTo(x - 15 * s, base - 44 * s, x - 8 * s, base - 52 * s);
-    g.lineTo(x + 8 * s, base - 52 * s); g.quadraticCurveTo(x + 15 * s, base - 44 * s, x + 16 * s, base); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(x - 18.5 * s, base); g.quadraticCurveTo(x - 17 * s, base - 44 * s, x - 9 * s, base - 52 * s);
+    g.lineTo(x + 9 * s, base - 52 * s); g.quadraticCurveTo(x + 17 * s, base - 44 * s, x + 18.5 * s, base); g.closePath(); g.fill(); g.stroke();
     // coat pattern + belt + buttons + moon rim light (cast depth)
-    g.save(); g.beginPath(); g.moveTo(x - 16 * s, base); g.quadraticCurveTo(x - 15 * s, base - 44 * s, x - 8 * s, base - 52 * s);
-    g.lineTo(x + 8 * s, base - 52 * s); g.quadraticCurveTo(x + 15 * s, base - 44 * s, x + 16 * s, base); g.closePath(); g.clip();
+    g.save(); g.beginPath(); g.moveTo(x - 18.5 * s, base); g.quadraticCurveTo(x - 17 * s, base - 44 * s, x - 9 * s, base - 52 * s);
+    g.lineTo(x + 9 * s, base - 52 * s); g.quadraticCurveTo(x + 17 * s, base - 44 * s, x + 18.5 * s, base); g.closePath(); g.clip();
     if (it.variant % 3 === 0) { g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 3 * s;
       for (let yy = -46; yy < 0; yy += 11) { g.beginPath(); g.moveTo(x - 17 * s, base + yy * s); g.lineTo(x + 17 * s, base + yy * s); g.stroke(); } }
     else if (it.variant % 3 === 1) { g.fillStyle = 'rgba(255,255,255,0.45)';
@@ -1011,7 +1043,8 @@ export function drawPanel(g, scene, side, t) {
   const paintHull = () => {
     const L = scene.layout || { dx: 0, dy: 0, sx: 1 };
     g.save();
-    g.translate(300 + L.dx, 330 + L.dy); g.scale(L.sx, 1); g.translate(-300, -330);
+    g.translate(300 + (L.flip ? -L.dx : L.dx), 330 + L.dy);
+    g.scale(L.flip ? -L.sx : L.sx, 1); g.translate(-300, -330);
     drawFerryHull(g, scene.route);
     g.restore();
   };
@@ -1024,7 +1057,7 @@ export function drawPanel(g, scene, side, t) {
       if (it.grey) g.filter = 'grayscale(1)';
       g.translate(it.x + (it.dx || 0) + ox, it.y + (it.dy || 0) + oy);
       if (it.rot) g.rotate(it.rot);
-      g.scale((it.flip < 0 ? -1 : 1) * (it.sx || 1), it.sy || 1);
+      g.scale((it.mirror ? -1 : 1) * (it.flip < 0 ? -1 : 1) * (it.sx || 1), it.sy || 1);
       g.translate(-it.x, -it.y);
       DRAW[it.type](g, it, scene.route);
       tellOverlay(g, it);
