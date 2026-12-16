@@ -304,6 +304,17 @@ function stageShot(name) {
     st.starsEarned = 3; st.screen = 'clear'; st.accused = CROSSINGS[0].culprit;
   } else if (name === 'title') {
     st.screen = 'title';
+  } else if (name.startsWith('cand')) {
+    // candidate audit shots: any crossing index, staged mid-play
+    const idx = Math.min(35, Math.max(0, parseInt(name.slice(4), 10) || 0));
+    loadCrossing(idx); st.score = 1100 + idx * 17; st.streak = 4;
+    st.timeLeft = Math.min(st.timeLeft, 175);
+    const shown = spacedDiffs(7);
+    shown.forEach(d => st.found.add(d.id));
+    if (CROSSINGS[idx].mode.id === 'keen') st.loupe = true;
+    const target = st.diffs.find(d => !st.found.has(d.id) && d.x > 300 && d.y > 110 && d.y < 340) || st.diffs[9];
+    st.mouse = { x: PANEL_R.x + target.x, y: 64 + target.y };
+    pop(PANEL_R.x + shown[shown.length - 1].x, 64 + shown[shown.length - 1].y - 48, '+275', '#ffe95e', 28);
   }
 }
 if (params.has('shot')) stageShot(params.get('shot'));

@@ -250,6 +250,20 @@ export function drawBackdrop(g, route, seed, t) {
       g.beginPath(); g.arc(x, y, 13, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
     }
   }
+  // constellation figure + distant lantern boats: sky/water density layers
+  g.strokeStyle = 'rgba(255,248,214,0.55)'; g.lineWidth = 1.6;
+  const con = [[0, 0], [34, -22], [72, -8], [104, -34], [142, -16]];
+  const conX = 60 + (seed % 5) * 72, conY = 118 + (seed % 3) * 26;
+  g.beginPath(); con.forEach(([dx, dy], i) => i ? g.lineTo(conX + dx, conY + dy) : g.moveTo(conX + dx, conY + dy)); g.stroke();
+  for (const [dx, dy] of con) circ(g, conX + dx, conY + dy, 3.4, '#fff8d6', false);
+  for (const bx of [54 + (seed % 4) * 18, PW - 118 - (seed % 3) * 16]) {
+    g.fillStyle = 'rgba(8,14,40,0.9)'; g.strokeStyle = 'rgba(255,214,140,0.5)'; g.lineWidth = 1.8;
+    g.beginPath(); g.moveTo(bx, 372); g.lineTo(bx + 64, 372); g.lineTo(bx + 52, 386); g.lineTo(bx + 12, 386); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(bx + 32, 372); g.lineTo(bx + 32, 338); g.stroke();
+    g.fillStyle = 'rgba(253,243,216,0.92)';
+    g.beginPath(); g.moveTo(bx + 34, 340); g.lineTo(bx + 56, 368); g.lineTo(bx + 34, 368); g.closePath(); g.fill();
+    circ(g, bx + 32, 334, 4.6, route.accent, false);
+  }
   // floating river lanterns + lily pads fill the water field
   const lr = rng(seed * 3 + 5);
   for (let i = 0; i < 8; i++) {
@@ -928,7 +942,7 @@ export function drawTellExample(g, tell, x, y, after) {
     if (it.grey) g.filter = 'grayscale(1)';
     g.translate(x + (it.dx || 0) + ox, y + anchorY + (it.dy || 0) + oy);
     if (it.rot) g.rotate(it.rot);
-    const fit = tell === 'enlarged' || tell === 'stretched' ? 0.66 : type === 'sign' ? 0.76 : 0.92;
+    const fit = tell === 'enlarged' || tell === 'stretched' ? 0.72 : type === 'passenger' ? 0.8 : type === 'sign' ? 0.88 : 1.05;
     g.scale((it.flip < 0 ? -1 : 1) * (it.sx || 1) * fit, (it.sy || 1) * fit);
     DRAW[type](g, it, ROUTES[0]);
     g.restore();

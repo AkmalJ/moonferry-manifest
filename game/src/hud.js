@@ -212,29 +212,29 @@ export function evidenceFor(st, fi) {
 export function drawFooter(g, st) {
   plaque(g, 14, 592, 1252, 120);
   // manifest log (teaching)
-  text(g, 'MANIFEST LOG', 34, 606, 13, GOLD);
+  text(g, 'MANIFEST LOG', 34, 607, 14.5, GOLD);
   const foundList = st.diffs.filter(d => st.found.has(d.id));
   const lastTwo = foundList.slice(-2);
   if (lastTwo.length) {
     lastTwo.forEach((d, i) => {
       const n = st.diffs.indexOf(d) + 1;
-      text(g, `${n}. ${d.phrase}`, 34, 624 + i * 17, 15, '#fff8e6');
+      text(g, `${n}. ${d.phrase}`, 34, 626 + i * 19, 16.5, '#fff8e6');
     });
-    text(g, `${st.diffs.length - foundList.length} still hiding`, 470, 606, 13, '#ffb3c7', 'right');
+    text(g, `${st.diffs.length - foundList.length} still hiding`, 640, 607, 14.5, '#ffb3c7', 'right');
   } else {
-    text(g, 'Two manifests, one ferry.', 34, 624, 15, '#fff8e6');
-    text(g, 'Spot 18 misprints before the bell.', 34, 641, 15, '#fff8e6');
+    text(g, 'Two manifests, one ferry.', 34, 626, 16.5, '#fff8e6');
+    text(g, 'Spot 18 misprints before the bell.', 34, 645, 16.5, '#fff8e6');
   }
   // taxonomy chips: all 16 tell kinds, live found/total for this crossing
   TELLS.forEach((t, i) => {
-    const cx = 34 + (i % 8) * 76, cy = 650 + Math.floor(i / 8) * 27;
+    const cx = 34 + (i % 8) * 76, cy = 650 + Math.floor(i / 8) * 26;
     const n = st.diffs.filter(d => d.tell === t.id && st.found.has(d.id)).length;
     const total = st.diffs.filter(d => d.tell === t.id).length;
-    g.fillStyle = total ? (n ? 'rgba(255,238,194,0.18)' : 'rgba(255,255,255,0.07)') : 'rgba(255,255,255,0.02)';
-    rr(g, cx, cy, 71, 23, 7); g.fill();
-    g.strokeStyle = total ? t.color : 'rgba(255,255,255,0.18)'; g.lineWidth = 1.6; rr(g, cx, cy, 71, 23, 7); g.stroke();
-    g.beginPath(); g.arc(cx + 9, cy + 11.5, 4.2, 0, 7); g.fillStyle = total ? t.color : 'rgba(255,255,255,0.25)'; g.fill();
-    text(g, `${t.short} ${n}/${total}`, cx + 17, cy + 12, 9.3, total ? '#fff8e6' : 'rgba(255,248,230,0.4)');
+    g.fillStyle = total ? (n ? 'rgba(255,238,194,0.22)' : 'rgba(255,255,255,0.09)') : 'rgba(255,255,255,0.02)';
+    rr(g, cx, cy, 72, 24, 7); g.fill();
+    g.strokeStyle = total ? t.color : 'rgba(255,255,255,0.18)'; g.lineWidth = 1.8; rr(g, cx, cy, 72, 24, 7); g.stroke();
+    g.beginPath(); g.arc(cx + 8, cy + 12, 3.8, 0, 7); g.fillStyle = total ? t.color : 'rgba(255,255,255,0.25)'; g.fill();
+    text(g, `${t.short} ${n}/${total}`, cx + 15, cy + 12.6, 10.6, total ? '#fff8e6' : 'rgba(255,248,230,0.45)');
   });
   // ferrymen suspect cards + evidence leader (second system at a glance)
   text(g, 'WHO FORGED THE MANIFEST?', 664, 610, 13, GOLD);
@@ -252,12 +252,12 @@ export function drawFooter(g, st) {
     rr(g, cx, cy, 94, 82, 10); g.fill();
     g.strokeStyle = hot ? '#ff5d8f' : 'rgba(255,214,140,0.45)'; g.lineWidth = hot ? 2.6 : 1.6;
     rr(g, cx, cy, 94, 82, 10); g.stroke();
-    ferrymanPortrait(g, f, cx + 47, cy + 30, 0.8);
+    ferrymanPortrait(g, f, cx + 47, cy + 29, 0.88);
     if (i === lead && ev > 0) text(g, '👑', cx + 47, cy + 2, 15, '#ffe95e', 'center');
-    text(g, f.name.replace(' the Clerk', ''), cx + 47, cy + 60, 12, '#fff8e6', 'center');
-    text(g, f.signs.join(' + '), cx + 47, cy + 70.5, 8.6, GOLD, 'center');
+    text(g, f.name.replace(' the Clerk', ''), cx + 47, cy + 59, 13, '#fff8e6', 'center');
+    text(g, f.signs.join(' + '), cx + 47, cy + 70, 9.8, GOLD, 'center');
     for (let d = 0; d < 6; d++) {
-      g.beginPath(); g.arc(cx + 24 + d * 9.4, cy + 77, 3.4, 0, 7);
+      g.beginPath(); g.arc(cx + 22 + d * 10, cy + 78, 3.8, 0, 7);
       g.fillStyle = d < ev ? '#ff5d8f' : 'rgba(255,255,255,0.22)'; g.fill();
     }
   });
@@ -451,7 +451,7 @@ export function drawAtlas(g, st) {
     const fx = x + 26 + (c.leg % 3) * 7, fy = y + 52;
     g.save();
     g.translate(x + tw / 2, fy);
-    g.scale((c.leg % 2 ? -1 : 1) * (0.92 + (c.leg % 3) * 0.09), 0.94 + (c.route % 3) * 0.05);
+    g.scale((c.leg % 2 ? -1 : 1) * (0.98 + (c.leg % 3) * 0.08), 0.98 + (c.route % 3) * 0.05);
     g.translate(-(x + tw / 2), -fy);
     g.fillStyle = route.hull; g.strokeStyle = INK; g.lineWidth = 1.8;
     g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + 92, fy); g.lineTo(fx + 80, fy + 15); g.lineTo(fx + 12, fy + 15); g.closePath(); g.fill(); g.stroke();
@@ -498,15 +498,15 @@ export function drawAtlas(g, st) {
     g.beginPath(); g.arc(x + 15, y + th - 10, 10, 0, 7); g.fillStyle = GOLD; g.fill();
     g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
     text(g, String(i + 1), x + 15, y + th - 9.4, 12, INK, 'center');
-    text(g, c.name, x + 30, y + th - 9.4, 13.5, '#fff8e6');
+    text(g, c.name, x + 30, y + th - 9.4, 14.5, '#fff8e6');
     const stars = st.progress[c.index] || 0;
     g.fillStyle = 'rgba(10,14,40,0.85)'; rr(g, x + tw - 76, y + 6, 70, 18, 9); g.fill();
     g.strokeStyle = 'rgba(255,214,140,0.7)'; g.lineWidth = 1.4; rr(g, x + tw - 76, y + 6, 70, 18, 9); g.stroke();
     text(g, stars ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '18 lies', x + tw - 41, y + 15.4, 11.5, stars ? '#ffe95e' : '#ffeec2', 'center');
     // mode tag: named rule variety on every catalogue card
-    g.fillStyle = 'rgba(140,47,57,0.92)'; rr(g, x + 6, y + 6, 62, 18, 9); g.fill();
-    g.strokeStyle = 'rgba(255,214,140,0.85)'; g.lineWidth = 1.3; rr(g, x + 6, y + 6, 62, 18, 9); g.stroke();
-    text(g, c.mode.tag, x + 37, y + 15.4, 10.5, '#ffeec2', 'center');
+    g.fillStyle = 'rgba(140,47,57,0.92)'; rr(g, x + 6, y + 6, 68, 19, 9); g.fill();
+    g.strokeStyle = 'rgba(255,214,140,0.85)'; g.lineWidth = 1.3; rr(g, x + 6, y + 6, 68, 19, 9); g.stroke();
+    text(g, c.mode.tag, x + 40, y + 15.8, 11.5, '#ffeec2', 'center');
     st.atlasRects.push({ x, y, w: tw, h: th, index: i });
   });
   text(g, `Modes: ${MODES.map(m => m.name).join(' · ')} — click a crossing to sail it`, 640, 686, 14.5, '#cdd8ff', 'center', 'normal');
@@ -541,6 +541,19 @@ export function drawCodex(g, st) {
       g.fillStyle = grad; rr(g, cx, y + 34, 130, 70, 8); g.fill();
       g.strokeStyle = 'rgba(255,214,140,0.55)'; g.lineWidth = 1.4; rr(g, cx, y + 34, 130, 70, 8); g.stroke();
       g.save(); g.beginPath(); rr(g, cx, y + 34, 130, 70, 8); g.clip();
+      // mini river-night scene inside every cell: no empty navy boxes
+      g.fillStyle = 'rgba(255,248,214,0.85)';
+      for (let s = 0; s < 14; s++) { g.globalAlpha = 0.35 + ((s * 37 + i * 13) % 10) / 16; g.beginPath(); g.arc(cx + 8 + ((s * 53 + i * 29) % 114), y + 40 + ((s * 31) % 34), 1.5, 0, 7); g.fill(); }
+      g.globalAlpha = 1;
+      g.fillStyle = 'rgba(8,16,44,0.75)';
+      g.beginPath(); g.moveTo(cx, y + 86);
+      for (let hx = 0; hx <= 130; hx += 26) g.lineTo(cx + hx, y + 78 + Math.sin(hx * 0.09 + i) * 5);
+      g.lineTo(cx + 130, y + 86); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(20,64,110,0.9)'; g.fillRect(cx, y + 86, 130, 18);
+      g.strokeStyle = 'rgba(190,230,255,0.65)'; g.lineWidth = 2;
+      for (let wv = 0; wv < 3; wv++) { g.beginPath(); g.arc(cx + 24 + wv * 42 + (i % 3) * 6, y + 96, 10, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+      g.fillStyle = '#ffd98a';
+      for (let ln = 0; ln < 3; ln++) { g.beginPath(); g.arc(cx + 18 + ln * 47 + (i % 4) * 5, y + 92, 3, 0, 7); g.fill(); }
       drawTellExample(g, t.id, cx + 65, y + 69, side === 1);
       g.restore();
       if (side === 1) {
@@ -552,7 +565,7 @@ export function drawCodex(g, st) {
       }
     }
     text(g, '›', x + cw / 2, y + 70, 26, GOLD, 'center');
-    text(g, phraseFor(t.id, CODEX_LABEL[t.id]), x + cw / 2, y + 120, 14, '#ffeec2', 'center', 'normal');
+    text(g, phraseFor(t.id, CODEX_LABEL[t.id]), x + cw / 2, y + 121, 15, '#ffeec2', 'center', 'normal');
   });
   text(g, `16 kinds · ${TOTAL_MISPRINTS} misprints · 36 crossings · 6 ferrymen — every count above is generated, not claimed`, 640, 700, 15, GOLD, 'center');
 }
