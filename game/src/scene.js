@@ -244,7 +244,18 @@ export function drawBackdrop(g, route, seed, t) {
   sky.addColorStop(0, route.sky[0]); sky.addColorStop(0.6, route.sky[1]); sky.addColorStop(1, route.sky[2]);
   g.fillStyle = sky; g.fillRect(0, 0, PW, 340);
   const r = rng(seed);
-  for (let i = 0; i < 70; i++) { const x = r() * PW, y = r() * 300, s = r() * 1.8 + 0.6; g.globalAlpha = 0.35 + r() * 0.65; g.fillStyle = '#fff8d6'; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); }
+  // painted sky: broad translucent brush dabs in route accent / warm /
+  // cool, seeded so both manifests share the exact same painting.
+  const dab = rng(seed * 7 + 1);
+  g.save(); g.lineCap = 'round';
+  for (let i = 0; i < 90; i++) {
+    const x = dab() * PW, y = dab() * 320, len = 26 + dab() * 74;
+    g.strokeStyle = [route.accent, '#ffe9b8', '#7fa8e0', route.sky[2]][i % 4];
+    g.globalAlpha = 0.05 + dab() * 0.07; g.lineWidth = 5 + dab() * 11;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y + (dab() - 0.5) * 9); g.stroke();
+  }
+  g.restore(); g.globalAlpha = 1;
+  for (let i = 0; i < 110; i++) { const x = r() * PW, y = r() * 300, s = r() * 1.8 + 0.6; g.globalAlpha = 0.35 + r() * 0.65; g.fillStyle = '#fff8d6'; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); }
   g.globalAlpha = 1;
   // aurora ribbons in the route accent — a named depth layer per route
   for (let band = 0; band < 3; band++) {
@@ -254,7 +265,15 @@ export function drawBackdrop(g, route, seed, t) {
     for (let x = PW + 20; x >= -20; x -= 40) g.lineTo(x, 140 + band * 34 + Math.sin(x * 0.012 + seed + band * 1.7) * 26);
     g.closePath(); g.fill(); g.restore();
   }
-  // distant hills + pine silhouettes
+  // far ridge (extra depth layer) + distant hills + pine silhouettes
+  g.fillStyle = route.hill; g.globalAlpha = 0.30;
+  g.beginPath(); g.moveTo(0, 340);
+  for (let x = 0; x <= PW; x += 34) g.lineTo(x, 252 + Math.sin(x * 0.016 + seed * 2.3) * 30 + Math.sin(x * 0.05 + seed) * 8);
+  g.lineTo(PW, 340); g.closePath(); g.fill(); g.globalAlpha = 1;
+  g.strokeStyle = 'rgba(255,240,200,0.20)'; g.lineWidth = 2;
+  g.beginPath();
+  for (let x = 0; x <= PW; x += 34) { const y = 252 + Math.sin(x * 0.016 + seed * 2.3) * 30 + Math.sin(x * 0.05 + seed) * 8; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
   g.fillStyle = route.hill; g.globalAlpha = 0.55;
   g.beginPath(); g.moveTo(0, 340);
   for (let x = 0; x <= PW; x += 40) g.lineTo(x, 292 + Math.sin(x * 0.02 + seed) * 22);
@@ -280,6 +299,22 @@ export function drawBackdrop(g, route, seed, t) {
   const wat = g.createLinearGradient(0, 340, 0, PH);
   wat.addColorStop(0, route.water[0]); wat.addColorStop(1, route.water[1]);
   g.fillStyle = wat; g.fillRect(0, 340, PW, PH - 340);
+  // painted water: horizontal brush dabs + moon-glitter column
+  const wd = rng(seed * 13 + 4);
+  g.save(); g.lineCap = 'round';
+  for (let i = 0; i < 70; i++) {
+    const x = wd() * PW, y = 346 + wd() * (PH - 352), len = 20 + wd() * 60;
+    g.strokeStyle = i % 3 ? 'rgba(190,230,255,0.10)' : route.accent;
+    g.globalAlpha = i % 3 ? 1 : 0.10; g.lineWidth = 3 + wd() * 6;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y + (wd() - 0.5) * 4); g.stroke();
+  }
+  g.restore();
+  const glitX = 120 + (seed % 5) * 88;
+  for (let i = 0; i < 26; i++) {
+    const y = 350 + i * 6.4, wdt = 8 + (i % 5) * 7 + wd() * 12;
+    g.strokeStyle = `rgba(255,240,190,${0.34 - i * 0.008})`; g.lineWidth = 2.6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(glitX - wdt / 2 + (wd() - 0.5) * 16, y); g.lineTo(glitX + wdt / 2 + (wd() - 0.5) * 16, y); g.stroke();
+  }
   // wave strokes + sparkles (dense water field)
   for (let row = 0; row < 7; row++) {
     const y = 356 + row * 24;
@@ -400,6 +435,10 @@ export function drawBackdrop(g, route, seed, t) {
     g.fillStyle = '#2c1e14'; g.fillRect(x0 + (side ? 88 : 18), PH - 58, 12, 58);
     g.beginPath(); g.arc(x0 + (side ? 94 : 24), PH - 60, 8, 0, 7); g.fill();
   }
+  // painted vignette: plate edges fall off, centre stays lit
+  const vg = g.createRadialGradient(PW / 2, PH / 2, PH * 0.42, PW / 2, PH / 2, PW * 0.72);
+  vg.addColorStop(0, 'rgba(4,6,26,0)'); vg.addColorStop(1, 'rgba(4,6,26,0.34)');
+  g.fillStyle = vg; g.fillRect(0, 0, PW, PH);
 }
 
 function drawFerryHull(g, route) {

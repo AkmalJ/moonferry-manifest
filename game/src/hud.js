@@ -302,7 +302,12 @@ export function drawFooter(g, st) {
       text(g, '👑', cx + 97, cy + 10.5, 11, INK, 'center');
     }
     text(g, f.name.replace(' the Clerk', ''), cx + 54, cy + 55, 16.5, '#fff8e6', 'center');
-    text(g, f.signs.join(' + '), cx + 54, cy + 67, 12, GOLD, 'center');
+    // signature pair fitted to card width (long pairs were clipped)
+    const sig = f.signs.join(' + ');
+    let sigSize = 12.5;
+    g.font = `bold ${sigSize}px Georgia, serif`;
+    while (g.measureText(sig).width > 102 && sigSize > 9) { sigSize -= 0.5; g.font = `bold ${sigSize}px Georgia, serif`; }
+    text(g, sig, cx + 54, cy + 67, sigSize, GOLD, 'center');
     for (let d = 0; d < 6; d++) {
       g.beginPath(); g.arc(cx + 29 + d * 10, cy + 75, 3.6, 0, 7);
       g.fillStyle = d < ev ? '#ff5d8f' : 'rgba(255,255,255,0.22)'; g.fill();
@@ -514,9 +519,10 @@ export function drawAtlas(g, st) {
     g.fillStyle = route.roof; g.beginPath(); g.moveTo(fx + 8, fy - 18); g.quadraticCurveTo(fx + 46, fy - 32, fx + 84, fy - 18); g.closePath(); g.fill(); g.stroke();
     for (let p = 0; p < 6; p++) {
       const px = fx + 19 + p * 11;
-      g.beginPath(); g.arc(px, fy - 25, 5.6, 0, 7); g.fillStyle = ['#f2c79b', '#8a6a4a', '#e07a3f', '#5a5f7a', '#58b368', '#8a5f38'][p]; g.fill();
-      g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
-      g.fillStyle = coats[(p * 3 + c.leg + c.route) % coats.length]; rr(g, px - 5.2, fy - 20, 10.4, 14, 3.5); g.fill(); g.stroke();
+      g.beginPath(); g.arc(px, fy - 26, 6.6, 0, 7); g.fillStyle = ['#f2c79b', '#8a6a4a', '#e07a3f', '#5a5f7a', '#58b368', '#8a5f38'][p]; g.fill();
+      g.strokeStyle = INK; g.lineWidth = 1.3; g.stroke();
+      g.fillStyle = 'rgba(255,246,214,0.5)'; g.beginPath(); g.arc(px - 2, fy - 28.4, 2.2, 0, 7); g.fill();
+      g.fillStyle = coats[(p * 3 + c.leg + c.route) % coats.length]; rr(g, px - 5.8, fy - 20, 11.6, 15, 3.5); g.fill(); g.stroke();
     }
     g.strokeStyle = 'rgba(16,20,48,0.9)'; g.lineWidth = 1.6;
     g.beginPath(); g.moveTo(fx + 4, fy - 34); g.quadraticCurveTo(fx + 46, fy - 20, fx + 88, fy - 34); g.stroke();
