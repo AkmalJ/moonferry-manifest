@@ -69,6 +69,17 @@ function buildItems(crossing) {
   add('bunting', 300, 118, { label: 'bunting flags', n: 8, c1: '#ff5d8f' });
   add('starCluster', 452, 62, { label: 'bright stars', n: 5, c1: '#fff8d6' });
   add('deckLamps', 300, 322, { label: 'deck lanterns', n: 4, c1: '#ffd98a' });
+  // Non-slot depth dressing: foreground/background cast that fills sky,
+  // deck edges and water without ever becoming a difference.
+  add('cloud', 96 + J(16), 150, { s: 0.55, label: 'cloud', c1: '#dbe7ff', slot: false });
+  add('cloud', 500 + J(16), 176, { s: 0.5, label: 'cloud', c1: '#dbe7ff', slot: false });
+  for (let i = 0; i < 4; i++) add('bird', 120 + i * 118 + J(30), 196 + (i % 2) * 22, { label: 'gull', c1: '#bcd2ff', slot: false });
+  add('barrel', 66, 330, { c1: '#6e4520', label: 'barrel', slot: false });
+  add('sack', 532, 330, { c1: '#b58a5a', label: 'mail sack', slot: false });
+  add('crate', 548, 330, { c1: '#7c4f2c', label: 'cargo crate', slot: false });
+  for (let i = 0; i < 4; i++) add('buoy', 58 + i * 162 + J(20), 486 - (i % 2) * 26, { c1: ['#ff5d8f', '#4dd8ff', '#ffd23f', '#8dff6a'][i], label: 'buoy', slot: false, s: 0.8 });
+  add('fish', 150 + J(30), 502, { c1: '#ffd23f', label: 'jumping fish', s: 0.7, slot: false });
+  add('fish', 500 + J(24), 446, { c1: '#8dff6a', label: 'jumping fish', s: 0.65, slot: false });
   return { items, route };
 }
 
@@ -112,8 +123,9 @@ export function buildCrossing(crossing) {
       if (tell === 'turned' || tell === 'mirrored') return ASYM.includes(type);
       return true;
     };
-    const spaced = id => picked.every(p => Math.hypot(centre(id).x - centre(p).x, centre(id).y - centre(p).y) >= 52);
-    let idx = pool.findIndex(id => ok(id) && spaced(id));
+    const spaced = (id, min) => picked.every(p => Math.hypot(centre(id).x - centre(p).x, centre(id).y - centre(p).y) >= min);
+    let idx = -1;
+    for (const min of [76, 68, 60, 52]) { idx = pool.findIndex(id => ok(id) && spaced(id, min)); if (idx >= 0) break; }
     if (idx < 0) idx = pool.findIndex(ok);
     if (idx < 0) idx = 0;
     const [id] = pool.splice(idx, 1);
@@ -140,7 +152,7 @@ export function buildCrossing(crossing) {
     else if (tell === 'moved') it.dx = it.x < PW / 2 ? 40 : -40;
     else if (tell === 'inverted') it.rot = Math.PI;
     if (it.type === 'moon') it.variant = (it.variant + 1) % 4;
-    return { id, tell, label: it.label, phrase: TELL_PHRASE[tell](it.label), x: it.x + (it.dx || 0), y: it.y + (YOFF[it.type] || 0), r: 36 };
+    return { id, tell, type: it.type, label: it.label, phrase: TELL_PHRASE[tell](it.label), x: it.x + (it.dx || 0), y: it.y + (YOFF[it.type] || 0), r: 36 };
   });
   // swapped partners moved too: refresh diff coords from right items
   diffs.forEach(d => { const it = right[d.id]; d.x = it.x + (it.dx || 0); d.y = it.y + (YOFF[it.type] || 0); });
@@ -161,6 +173,14 @@ export function drawBackdrop(g, route, seed, t) {
   const r = rng(seed);
   for (let i = 0; i < 70; i++) { const x = r() * PW, y = r() * 300, s = r() * 1.8 + 0.6; g.globalAlpha = 0.35 + r() * 0.65; g.fillStyle = '#fff8d6'; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); }
   g.globalAlpha = 1;
+  // aurora ribbons in the route accent — a named depth layer per route
+  for (let band = 0; band < 3; band++) {
+    g.save(); g.globalAlpha = 0.13 - band * 0.03; g.fillStyle = route.accent;
+    g.beginPath(); g.moveTo(-20, 118 + band * 34);
+    for (let x = -20; x <= PW + 20; x += 40) g.lineTo(x, 96 + band * 34 + Math.sin(x * 0.012 + seed + band * 1.7) * 26);
+    for (let x = PW + 20; x >= -20; x -= 40) g.lineTo(x, 140 + band * 34 + Math.sin(x * 0.012 + seed + band * 1.7) * 26);
+    g.closePath(); g.fill(); g.restore();
+  }
   // distant hills + pine silhouettes
   g.fillStyle = route.hill; g.globalAlpha = 0.55;
   g.beginPath(); g.moveTo(0, 340);
@@ -171,8 +191,8 @@ export function drawBackdrop(g, route, seed, t) {
   // shoreline village: lit windows along both banks
   for (let i = 0; i < 11; i++) {
     const x = 8 + i * 56 + (r() - 0.5) * 14, w = 30 + r() * 16, h = 20 + r() * 26;
-    if (x > 120 && x < 480) continue;
-    g.fillStyle = 'rgba(12,20,52,0.92)'; g.fillRect(x, 340 - h, w, h);
+    const far = x > 110 && x < 490;
+    g.fillStyle = far ? 'rgba(18,28,66,0.55)' : 'rgba(12,20,52,0.92)'; g.fillRect(x, 340 - h, w, h);
     g.beginPath(); g.moveTo(x - 3, 340 - h); g.lineTo(x + w / 2, 340 - h - 12); g.lineTo(x + w + 3, 340 - h); g.closePath(); g.fill();
     g.fillStyle = '#ffd98a';
     for (let wy = 0; wy < 2; wy++) for (let wx = 0; wx < 3; wx++)
@@ -217,6 +237,17 @@ export function drawBackdrop(g, route, seed, t) {
     g.beginPath(); g.ellipse(x, y, 15, 6, 0, 0.4, 6.6); g.fill();
     if (i % 3 === 0) { g.fillStyle = '#ffb3c7'; g.beginPath(); g.arc(x + 4, y - 4, 4.4, 0, 7); g.fill(); }
   }
+  // foreground dock corners: nearest depth layer framing the water
+  for (const side of [0, 1]) {
+    const x0 = side ? PW - 118 : 0;
+    g.fillStyle = '#3d2a1c'; g.strokeStyle = 'rgba(10,14,38,0.9)'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(x0, PH); g.lineTo(x0 + (side ? 118 : 118) * (side ? 1 : 1), PH);
+    g.lineTo(x0 + (side ? 34 : 84), PH - 34); g.lineTo(x0 + (side ? 84 : 34), PH - 34); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(255,214,140,0.35)'; g.lineWidth = 2;
+    for (let p = 0; p < 4; p++) { g.beginPath(); g.moveTo(x0 + 8 + p * 28, PH - 4); g.lineTo(x0 + 30 + p * 18, PH - 32); g.stroke(); }
+    g.fillStyle = '#2c1e14'; g.fillRect(x0 + (side ? 88 : 18), PH - 58, 12, 58);
+    g.beginPath(); g.arc(x0 + (side ? 94 : 24), PH - 60, 8, 0, 7); g.fill();
+  }
 }
 
 function drawFerryHull(g, route) {
@@ -240,7 +271,18 @@ function drawFerryHull(g, route) {
     g.fillStyle = 'rgba(90,50,20,0.75)';
     g.beginPath(); g.arc(x + 20, 296, 8, 0, 7); g.fill(); rr(g, x + 10, 302, 20, 12, 5); g.fill();
     gloss(g, x + 12, 282, 9, 5);
+    // curtains + window cross frame
+    g.fillStyle = 'rgba(140,47,57,0.9)';
+    g.beginPath(); g.moveTo(x, 272); g.lineTo(x + 11, 272); g.quadraticCurveTo(x + 6, 293, x, 314); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(x + 40, 272); g.lineTo(x + 29, 272); g.quadraticCurveTo(x + 34, 293, x + 40, 314); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(90,50,20,0.8)'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(x + 20, 272); g.lineTo(x + 20, 314); g.moveTo(x, 293); g.lineTo(x + 40, 293); g.stroke();
   }
+  // cabin wall panelling + rivet rows
+  g.strokeStyle = 'rgba(122,84,40,0.45)'; g.lineWidth = 2;
+  for (let x = 166; x < 450; x += 28) { g.beginPath(); g.moveTo(x, 224); g.lineTo(x, 326); g.stroke(); }
+  g.fillStyle = 'rgba(90,60,30,0.8)';
+  for (let x = 162; x <= 440; x += 24) { g.beginPath(); g.arc(x, 230, 2.2, 0, 7); g.fill(); g.beginPath(); g.arc(x, 322, 2.2, 0, 7); g.fill(); }
   // roof
   g.fillStyle = route.roof; g.strokeStyle = OUT; g.lineWidth = 3;
   g.beginPath(); g.moveTo(132, 222); g.quadraticCurveTo(300, 178, 468, 222); g.lineTo(452, 236); g.quadraticCurveTo(300, 198, 148, 236); g.closePath(); g.fill(); g.stroke();
@@ -411,6 +453,15 @@ const DRAW = {
     // scarf
     g.fillStyle = shade(it.c1, 52); rr(g, x - 10 * s, base - 56 * s, 20 * s, 8 * s, 4 * s); g.fill(); g.stroke();
     g.fillRect(x + 5 * s, base - 50 * s, 6 * s, 15 * s);
+    // arms + a carried prop per passenger (book / cup / ticket / bag)
+    g.strokeStyle = shade(it.c1, -30); g.lineWidth = 6 * s; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x - 12 * s, base - 42 * s); g.quadraticCurveTo(x - 19 * s, base - 26 * s, x - 13 * s, base - 14 * s); g.stroke();
+    g.beginPath(); g.moveTo(x + 12 * s, base - 42 * s); g.quadraticCurveTo(x + 19 * s, base - 28 * s, x + 14 * s, base - 18 * s); g.stroke();
+    const prop = it.variant % 4;
+    if (prop === 0) { g.fillStyle = '#fdf3d8'; rr(g, x + 7 * s, base - 27 * s, 15 * s, 11 * s, 2 * s); g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.8; g.stroke(); g.strokeStyle = '#8c2f39'; g.beginPath(); g.moveTo(x + 14.5 * s, base - 27 * s); g.lineTo(x + 14.5 * s, base - 16 * s); g.stroke(); }
+    else if (prop === 1) { g.fillStyle = '#fff8e6'; rr(g, x + 9 * s, base - 25 * s, 10 * s, 9 * s, 2 * s); g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.8; g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 14 * s, base - 28 * s); g.quadraticCurveTo(x + 11 * s, base - 33 * s, x + 14 * s, base - 37 * s); g.stroke(); }
+    else if (prop === 2) { g.fillStyle = '#ffe95e'; rr(g, x + 6 * s, base - 24 * s, 16 * s, 9 * s, 2 * s); g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.8; g.stroke(); g.fillStyle = '#8c2f39'; g.font = `bold ${7 * s}px Georgia, serif`; g.textAlign = 'center'; g.fillText('18', x + 14 * s, base - 17.4 * s); }
+    else { g.fillStyle = '#8a5a34'; rr(g, x + 7 * s, base - 22 * s, 14 * s, 13 * s, 3 * s); g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.8; g.stroke(); g.strokeStyle = '#5e3c20'; g.beginPath(); g.arc(x + 14 * s, base - 22 * s, 5 * s, Math.PI, 0); g.stroke(); }
     // head by species variant
     const hy = base - 70 * s, v = it.variant % 8;
     if (v === 1) { // owl

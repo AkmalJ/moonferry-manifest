@@ -154,7 +154,7 @@ function drawLoupe() {
   if (!st.loupe || st.screen !== 'play') return;
   const p = panelAt(st.mouse.x, st.mouse.y);
   if (!p) return;
-  const R = 104, zoom = 2.2;
+  const R = 86, zoom = 2.2;
   g.save();
   g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 18;
   g.beginPath(); g.arc(st.mouse.x, st.mouse.y, R, 0, 7); g.fillStyle = '#101736'; g.fill();
@@ -234,18 +234,29 @@ function frame(now) {
 }
 
 // ---- staged screenshot states (real renders of the game's own code) ----
+function spacedDiffs(n) {
+  const picked = [];
+  for (const d of st.diffs) {
+    if (picked.every(p => Math.hypot(p.x - d.x, p.y - d.y) >= 96)) picked.push(d);
+    if (picked.length >= n) break;
+  }
+  return picked;
+}
 function stageShot(name) {
   if (name === 'play1') {
     loadCrossing(0); st.score = 1250; st.streak = 4; st.timeLeft = 168;
-    st.diffs.slice(0, 7).forEach(d => st.found.add(d.id));
-    pop(PANEL_R.x + st.diffs[6].x, 64 + st.diffs[6].y - 48, '+275', '#ffe95e', 28);
+    const shown = spacedDiffs(7);
+    shown.forEach(d => st.found.add(d.id));
+    pop(PANEL_R.x + shown[shown.length - 1].x, 64 + shown[shown.length - 1].y - 48, '+275', '#ffe95e', 28);
   } else if (name === 'play2') {
     loadCrossing(7); st.score = 980; st.streak = 3; st.timeLeft = 191; st.hints = 2;
-    st.diffs.slice(0, 6).forEach(d => st.found.add(d.id));
+    const shown = spacedDiffs(6);
+    shown.forEach(d => st.found.add(d.id));
     st.loupe = true;
-    const target = st.diffs[9];
+    const target = st.diffs.find(d => !st.found.has(d.id) && ['passenger', 'cat', 'umbrella', 'telescope', 'landmark'].includes(d.type) && d.x > 300)
+      || st.diffs.find(d => !st.found.has(d.id) && d.x > 330 && d.x < 520 && d.y > 120 && d.y < 330) || st.diffs[9];
     st.mouse = { x: PANEL_R.x + target.x, y: 64 + target.y };
-    pop(PANEL_L.x + st.diffs[5].x, 64 + st.diffs[5].y - 48, '+225', '#ffe95e', 27);
+    pop(PANEL_L.x + shown[shown.length - 1].x, 64 + shown[shown.length - 1].y - 48, '+225', '#ffe95e', 27);
   } else if (name === 'atlas') {
     st.screen = 'atlas'; st.crossing = 7;
     st.progress = { 0: 3, 1: 2, 2: 3, 6: 2, 7: 1 };

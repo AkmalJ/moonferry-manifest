@@ -81,20 +81,24 @@ export function drawMarkers(g, st, px) {
     const x = px + d.x, y = 64 + d.y;
     g.save();
     g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 6;
-    g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.arc(x, y, 30, 0, 7); g.stroke();
-    g.strokeStyle = '#f2134d'; g.lineWidth = 4.6; g.beginPath(); g.arc(x, y, 30, 0, 7); g.stroke();
+    g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.arc(x, y, 27, 0, 7); g.stroke();
+    g.strokeStyle = '#f2134d'; g.lineWidth = 4.2; g.beginPath(); g.arc(x, y, 27, 0, 7); g.stroke();
     g.restore();
-    g.beginPath(); g.arc(x + 24, y - 24, 13, 0, 7); g.fillStyle = '#f2134d'; g.fill();
+    g.beginPath(); g.arc(x + 21, y - 21, 12, 0, 7); g.fillStyle = '#f2134d'; g.fill();
     g.strokeStyle = '#fff'; g.lineWidth = 2.6; g.stroke();
-    text(g, String(i + 1), x + 24, y - 23, 15, '#fff', 'center');
-    // tell label tag
+    text(g, String(i + 1), x + 21, y - 20, 14, '#fff', 'center');
+    // tell label tag placed away from the nearest other found marker
     const tell = TELLS.find(t => t.id === d.tell);
     g.font = 'bold 10.5px Georgia, serif';
     const w = g.measureText(tell.label).width + 14;
-    const ty = y > 470 ? y - 52 : y + 33;
-    g.fillStyle = 'rgba(20,26,56,0.92)'; rr(g, x - w / 2, ty, w, 17, 8); g.fill();
-    g.strokeStyle = tell.color; g.lineWidth = 1.6; rr(g, x - w / 2, ty, w, 17, 8); g.stroke();
-    text(g, tell.label, x, ty + 9, 10.5, tell.color, 'center');
+    const near = st.diffs.filter(o => o.id !== d.id && st.found.has(o.id))
+      .sort((a, b) => Math.hypot(a.x - d.x, a.y - d.y) - Math.hypot(b.x - d.x, b.y - d.y))[0];
+    const below = y > 470 ? false : y < 150 ? true : !(near && near.y > d.y && Math.abs(near.x - d.x) < 90);
+    const ty = below ? y + 31 : y - 50;
+    const tx = Math.max(px + w / 2 + 4, Math.min(px + PW - w / 2 - 4, x));
+    g.fillStyle = 'rgba(20,26,56,0.94)'; rr(g, tx - w / 2, ty, w, 17, 8); g.fill();
+    g.strokeStyle = tell.color; g.lineWidth = 1.6; rr(g, tx - w / 2, ty, w, 17, 8); g.stroke();
+    text(g, tell.label, tx, ty + 9, 10.5, tell.color, 'center');
   });
   if (st.hintId != null && st.hintT > 0) {
     const d = st.diffs.find(v => v.id === st.hintId);
@@ -136,23 +140,29 @@ export function evidenceFor(st, fi) {
 export function drawFooter(g, st) {
   plaque(g, 14, 592, 1252, 120);
   // manifest log (teaching)
-  text(g, 'MANIFEST LOG', 34, 610, 13, GOLD);
+  text(g, 'MANIFEST LOG', 34, 606, 13, GOLD);
   const foundList = st.diffs.filter(d => st.found.has(d.id));
-  const last = foundList.slice(-2).map((d, i) => `${foundList.length - 1 + i > 0 ? '' : ''}${d.phrase}`).join(' · ');
-  const log = foundList.length
-    ? `Found: ${last} — ${st.diffs.length - foundList.length} still hiding.`
-    : 'Two manifests, one ferry. Spot 18 misprints before the bell.';
-  text(g, log.length > 74 ? log.slice(0, 74) + '…' : log, 34, 632, 16.5, '#fff8e6', 'left', 'bold', 'Georgia, serif');
+  const lastTwo = foundList.slice(-2);
+  if (lastTwo.length) {
+    lastTwo.forEach((d, i) => {
+      const n = st.diffs.indexOf(d) + 1;
+      text(g, `${n}. ${d.phrase}`, 34, 624 + i * 17, 15, '#fff8e6');
+    });
+    text(g, `${st.diffs.length - foundList.length} still hiding`, 470, 606, 13, '#ffb3c7', 'right');
+  } else {
+    text(g, 'Two manifests, one ferry.', 34, 624, 15, '#fff8e6');
+    text(g, 'Spot 18 misprints before the bell.', 34, 641, 15, '#fff8e6');
+  }
   // taxonomy chips
   TELLS.forEach((t, i) => {
-    const cx = 34 + (i % 4) * 152, cy = 650 + Math.floor(i / 4) * 30;
+    const cx = 34 + (i % 4) * 152, cy = 652 + Math.floor(i / 4) * 28;
     const n = st.diffs.filter(d => d.tell === t.id && st.found.has(d.id)).length;
     const total = st.diffs.filter(d => d.tell === t.id).length;
     g.fillStyle = n ? 'rgba(255,238,194,0.16)' : 'rgba(255,255,255,0.05)';
-    rr(g, cx, cy, 144, 25, 8); g.fill();
-    g.strokeStyle = t.color; g.lineWidth = 1.8; rr(g, cx, cy, 144, 25, 8); g.stroke();
-    g.beginPath(); g.arc(cx + 14, cy + 12.5, 5.4, 0, 7); g.fillStyle = t.color; g.fill();
-    text(g, `${t.label} ${n}/${total}`, cx + 26, cy + 13, 12.5, '#fff8e6');
+    rr(g, cx, cy, 144, 24, 8); g.fill();
+    g.strokeStyle = t.color; g.lineWidth = 1.8; rr(g, cx, cy, 144, 24, 8); g.stroke();
+    g.beginPath(); g.arc(cx + 14, cy + 12, 5.4, 0, 7); g.fillStyle = t.color; g.fill();
+    text(g, `${t.label} ${n}/${total}`, cx + 26, cy + 12.5, 12.5, '#fff8e6');
   });
   // ferrymen suspect cards
   text(g, 'WHO FORGED THE MANIFEST?', 664, 610, 13, GOLD);
@@ -163,8 +173,8 @@ export function drawFooter(g, st) {
     rr(g, cx, cy, 94, 82, 10); g.fill();
     g.strokeStyle = hot ? '#ff5d8f' : 'rgba(255,214,140,0.45)'; g.lineWidth = hot ? 2.6 : 1.6;
     rr(g, cx, cy, 94, 82, 10); g.stroke();
-    ferrymanPortrait(g, f, cx + 47, cy + 36, 0.72);
-    text(g, f.name.replace(' the Clerk', ''), cx + 47, cy + 66, 11.5, '#fff8e6', 'center');
+    ferrymanPortrait(g, f, cx + 47, cy + 33, 0.84);
+    text(g, f.name.replace(' the Clerk', ''), cx + 47, cy + 65, 12, '#fff8e6', 'center');
     for (let d = 0; d < 6; d++) {
       g.beginPath(); g.arc(cx + 24 + d * 9.4, cy + 77, 3.4, 0, 7);
       g.fillStyle = d < ev ? '#ff5d8f' : 'rgba(255,255,255,0.22)'; g.fill();
@@ -188,59 +198,206 @@ export function drawPops(g, st) {
 }
 
 export function drawTitle(g, st, scene) {
-  drawBackground(g);
+  // Dedicated title scene: full-bleed river night, the ferry crossing
+  // under a giant moon, manifest scroll and suspect row in front.
+  const sky = g.createLinearGradient(0, 0, 0, 470);
+  sky.addColorStop(0, '#0a1238'); sky.addColorStop(0.62, '#1d2f6e'); sky.addColorStop(1, '#3c5a96');
+  g.fillStyle = sky; g.fillRect(0, 0, W, 470);
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 150; i++) { g.globalAlpha = 0.3 + rnd() * 0.7; g.fillStyle = '#fff8d6'; g.beginPath(); g.arc(rnd() * W, rnd() * 380, rnd() * 1.9 + 0.6, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  for (let band = 0; band < 3; band++) {
+    g.save(); g.globalAlpha = 0.12 - band * 0.03; g.fillStyle = ['#4dd8ff', '#8dff6a', '#ff5d8f'][band];
+    g.beginPath(); g.moveTo(-20, 150 + band * 40);
+    for (let x = -20; x <= W + 20; x += 48) g.lineTo(x, 122 + band * 40 + Math.sin(x * 0.008 + band * 1.8) * 30);
+    for (let x = W + 20; x >= -20; x -= 48) g.lineTo(x, 176 + band * 40 + Math.sin(x * 0.008 + band * 1.8) * 30);
+    g.closePath(); g.fill(); g.restore();
+  }
+  // giant moon with face + halo
+  const halo = g.createRadialGradient(1148, 104, 24, 1148, 104, 170);
+  halo.addColorStop(0, 'rgba(255,240,180,0.55)'); halo.addColorStop(1, 'rgba(255,240,180,0)');
+  g.fillStyle = halo; g.fillRect(960, -70, 340, 340);
+  g.beginPath(); g.arc(1148, 104, 68, 0, 7); g.fillStyle = '#ffedb3'; g.fill();
+  g.strokeStyle = INK; g.lineWidth = 3.4; g.stroke();
+  g.fillStyle = '#e8d28f';
+  for (const [dx, dy, r] of [[-25, -18, 11], [23, 22, 8], [12, -33, 7], [-7, 36, 6]]) { g.beginPath(); g.arc(1148 + dx, 104 + dy, r, 0, 7); g.fill(); }
+  g.strokeStyle = '#8a6d2f'; g.lineWidth = 4; g.lineCap = 'round';
+  g.beginPath(); g.arc(1125, 104, 10, Math.PI * 0.15, Math.PI * 0.85); g.stroke();
+  g.beginPath(); g.arc(1171, 104, 10, Math.PI * 0.15, Math.PI * 0.85); g.stroke();
+  g.beginPath(); g.arc(1148, 122, 12, Math.PI * 0.2, Math.PI * 0.8); g.stroke();
+  // far shore hills + village
+  g.fillStyle = '#16244e'; g.beginPath(); g.moveTo(0, 470);
+  for (let x = 0; x <= W; x += 64) g.lineTo(x, 392 + Math.sin(x * 0.01) * 26);
+  g.lineTo(W, 470); g.closePath(); g.fill();
+  for (let i = 0; i < 22; i++) {
+    const x = 14 + i * 58 + rnd() * 16, w = 34 + rnd() * 18, h = 26 + rnd() * 34;
+    g.fillStyle = 'rgba(10,16,44,0.92)'; g.fillRect(x, 462 - h, w, h);
+    g.beginPath(); g.moveTo(x - 4, 462 - h); g.lineTo(x + w / 2, 462 - h - 15); g.lineTo(x + w + 4, 462 - h); g.closePath(); g.fill();
+    g.fillStyle = '#ffd98a';
+    for (let wy = 0; wy < 3; wy++) for (let wx = 0; wx < 3; wx++) if (rnd() > 0.4) g.fillRect(x + 6 + wx * (w / 3), 462 - h + 7 + wy * 13, 6, 7);
+  }
+  // river
+  const wat = g.createLinearGradient(0, 462, 0, H);
+  wat.addColorStop(0, '#16406e'); wat.addColorStop(1, '#0a1e3e');
+  g.fillStyle = wat; g.fillRect(0, 462, W, H - 462);
+  for (let row = 0; row < 8; row++) for (let i = 0; i < 12; i++) {
+    const x = ((i * 117 + row * 53 + Math.sin(st.t * 0.8 + row) * 6) % (W + 60)) - 30, y = 482 + row * 30;
+    g.strokeStyle = `rgba(190,230,255,${0.14 + row * 0.025})`; g.lineWidth = 2.6;
+    g.beginPath(); g.arc(x, y, 16, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+  }
+  // the ferry itself, large, crossing centre-right
   g.save();
-  g.beginPath(); rr(g, 90, 56, 1100, 470, 22); g.clip();
-  g.translate(90, 56); g.scale(1100 / PW, 470 / PH);
-  drawPanel(g, scene, 'left', st.t);
+  g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 22; g.shadowOffsetY = 8;
+  g.fillStyle = '#101736'; rr(g, 474, 150, 600, 386, 20); g.fill();
   g.restore();
-  g.strokeStyle = GOLD; g.lineWidth = 3.4; rr(g, 90, 56, 1100, 470, 22); g.stroke();
-  plaque(g, 240, 468, 800, 196, 'rgba(20,26,64,0.96)');
-  text(g, 'MOONFERRY MANIFEST', 640, 512, 47, GOLD, 'center');
-  text(g, '36 crossings · 648 misprints · 8 tell kinds · 6 ferrymen', 640, 552, 21, '#fff8e6', 'center');
-  text(g, 'One forger rewrites every manifest. Spot the lies, then accuse.', 640, 584, 17, '#cdd8ff', 'center', 'normal');
-  // buttons
+  g.save(); g.translate(474, 150);
+  g.beginPath(); rr(g, 0, 0, 600, 386, 20); g.clip();
+  g.translate(0, -134); drawPanel(g, scene, 'left', st.t);
+  g.restore();
+  g.strokeStyle = GOLD; g.lineWidth = 3.4; rr(g, 474, 150, 600, 386, 20); g.stroke();
+  g.strokeStyle = 'rgba(255,238,194,0.4)'; g.lineWidth = 1.4; rr(g, 481, 157, 586, 372, 16); g.stroke();
+  // title block top-left, clear of the ferry
+  text(g, 'MOONFERRY', 56, 74, 64, GOLD);
+  text(g, 'MANIFEST', 56, 134, 64, '#fff8e6');
+  text(g, 'One forger rewrites every manifest.', 58, 178, 21, '#cdd8ff', 'left', 'normal');
+  text(g, 'Spot the lies, then accuse.', 58, 204, 21, '#cdd8ff', 'left', 'normal');
+  const pills = ['36 CROSSINGS', '648 MISPRINTS', '8 TELL KINDS', '6 FERRYMEN'];
+  pills.forEach((p, i) => {
+    const x = 56 + (i % 2) * 208, y = 228 + Math.floor(i / 2) * 44;
+    g.fillStyle = 'rgba(20,26,64,0.92)'; rr(g, x, y, 196, 36, 18); g.fill();
+    g.strokeStyle = GOLD; g.lineWidth = 2; rr(g, x, y, 196, 36, 18); g.stroke();
+    text(g, p, x + 98, y + 19, 16.5, '#ffeec2', 'center');
+  });
+  // manifest scroll foreground: how it plays in three beats
+  plaque(g, 250, 548, 780, 118, 'rgba(253,243,216,0.98)');
+  text(g, 'HOW A CROSSING WORKS', 640, 572, 15, '#8c2f39', 'center');
+  const beats = [['1 · COMPARE', 'Departure vs arrival'], ['2 · SPOT 18 LIES', '8 tell kinds, −5s a miss'], ['3 · ACCUSE', 'Evidence dots name the forger']];
+  beats.forEach(([a, b], i) => {
+    const x = 386 + i * 254;
+    text(g, a, x, 602, 19, INK, 'center');
+    text(g, b, x, 628, 14.5, '#4a4460', 'center', 'normal');
+    if (i < 2) text(g, '›', x + 127, 606, 30, '#c9973f', 'center');
+  });
+  // suspect row flanking the scroll
+  FERRYMEN.forEach((f, i) => {
+    const x = i < 3 ? 62 + i * 62 : 1094 + (i - 3) * 62;
+    ferrymanPortrait(g, f, x, 606, 0.92);
+  });
+  text(g, 'THE SIX FERRYMEN', 124, 552, 13, GOLD, 'center');
+  text(g, 'ONE IS LYING', 1156, 552, 13, '#ff8a7a', 'center');
   const btn = (x, label, fill) => {
-    g.fillStyle = fill; rr(g, x, 606, 230, 46, 13); g.fill();
-    g.strokeStyle = INK; g.lineWidth = 2.6; rr(g, x, 606, 230, 46, 13); g.stroke();
-    text(g, label, x + 115, 630, 20, INK, 'center');
-    return { x, y: 606, w: 230, h: 46 };
+    g.fillStyle = fill; rr(g, x, 678, 236, 36, 12); g.fill();
+    g.strokeStyle = INK; g.lineWidth = 2.6; rr(g, x, 678, 236, 36, 12); g.stroke();
+    text(g, label, x + 118, 697, 19, INK, 'center');
+    return { x, y: 678, w: 236, h: 36 };
   };
-  st.buttons = { start: btn(384, '▶  SET SAIL', '#ffd23f'), atlas: btn(666, '36-CROSSING ATLAS', '#9fe8c0') };
+  st.buttons = { start: btn(384, '▶  SET SAIL', '#ffd23f'), atlas: btn(660, '36-CROSSING ATLAS', '#9fe8c0') };
 }
 
 export function drawAtlas(g, st) {
   drawBackground(g);
-  text(g, 'THE 36-CROSSING ATLAS', 640, 40, 36, GOLD, 'center');
-  text(g, `36 crossings · ${TOTAL_MISPRINTS} misprints · 8 tell kinds · 6 ferrymen — every crossing proven below`, 640, 72, 17, '#fff8e6', 'center');
-  const x0 = 158, y0 = 94, tw = 178, th = 92, gap = 8;
+  text(g, 'THE 36-CROSSING ATLAS', 640, 34, 34, GOLD, 'center');
+  text(g, `6 routes × 6 crossings · ${TOTAL_MISPRINTS} misprints · 8 tell kinds · 6 ferrymen — every crossing proven below`, 640, 64, 16.5, '#fff8e6', 'center');
+  const x0 = 184, y0 = 86, tw = 168, th = 88, gap = 7;
   st.atlasRects = [];
+  // route rail: one named route card per row, never clipped
+  ROUTES.forEach((route, r) => {
+    const y = y0 + r * (th + gap);
+    const grad = g.createLinearGradient(14, y, 172, y + th);
+    grad.addColorStop(0, route.sky[1]); grad.addColorStop(1, route.water[1]);
+    g.fillStyle = grad; rr(g, 14, y, 158, th, 12); g.fill();
+    g.strokeStyle = route.accent; g.lineWidth = 2; rr(g, 14, y, 158, th, 12); g.stroke();
+    const words = route.name.toUpperCase().split(' ');
+    text(g, words[0], 93, y + 24, 17, route.accent, 'center');
+    text(g, words.slice(1).join(' '), 93, y + 45, 17, '#fff8e6', 'center');
+    text(g, route.landmark, 93, y + 65, 13, '#cdd8ff', 'center', 'normal');
+    text(g, '108 misprints', 93, y + 80, 12.5, '#ffeec2', 'center');
+  });
+  const coats = ['#e4572e', '#2e86ab', '#f2c14e', '#7fb069', '#bc4b8c', '#5e60ce', '#e07a5f', '#3d8bfd'];
   CROSSINGS.forEach((c, i) => {
     const col = i % 6, row = Math.floor(i / 6);
     const x = x0 + col * (tw + gap), y = y0 + row * (th + gap);
     const route = ROUTES[c.route];
-    if (col === 0) {
-      text(g, route.name.toUpperCase(), 146, y + th / 2 - 10, 14.5, route.accent, 'right');
-      text(g, `6 crossings`, 146, y + th / 2 + 12, 12, '#cdd8ff', 'right', 'normal');
-    }
+    let seed = c.seed; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    g.save(); g.beginPath(); rr(g, x, y, tw, th, 10); g.clip();
     const grad = g.createLinearGradient(x, y, x, y + th);
-    grad.addColorStop(0, route.sky[1]); grad.addColorStop(0.62, route.sky[2]); grad.addColorStop(0.63, route.water[0]); grad.addColorStop(1, route.water[1]);
-    g.fillStyle = grad; rr(g, x, y, tw, th, 10); g.fill();
+    grad.addColorStop(0, route.sky[0]); grad.addColorStop(0.58, route.sky[2]); grad.addColorStop(0.6, route.water[0]); grad.addColorStop(1, route.water[1]);
+    g.fillStyle = grad; g.fillRect(x, y, tw, th);
+    for (let s = 0; s < 16; s++) { g.globalAlpha = 0.35 + rnd() * 0.65; g.fillStyle = '#fff8d6'; g.beginPath(); g.arc(x + rnd() * tw, y + rnd() * 44, rnd() * 1.4 + 0.6, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+    // moon, phase by leg
+    const mx = x + 24 + (c.leg % 3) * 8, my = y + 20;
+    g.beginPath(); g.arc(mx, my, 11, 0, 7); g.fillStyle = '#ffedb3'; g.fill();
+    if (c.leg % 4) { g.save(); g.beginPath(); g.arc(mx, my, 11, 0, 7); g.clip(); g.fillStyle = route.sky[1]; g.beginPath(); g.arc(mx + (c.leg % 4) * 6, my - 2, 10, 0, 7); g.fill(); g.restore(); }
+    // route landmark silhouette, right bank
+    const lx = x + tw - 24, base = y + 58;
+    g.fillStyle = 'rgba(8,14,40,0.95)'; g.strokeStyle = 'rgba(8,14,40,0.95)';
+    if (route.landmark === 'lighthouse') {
+      g.beginPath(); g.moveTo(lx - 8, base); g.lineTo(lx - 5, base - 40); g.lineTo(lx + 5, base - 40); g.lineTo(lx + 8, base); g.closePath(); g.fill();
+      g.fillStyle = '#ff6b5e'; g.fillRect(lx - 6.4, base - 30, 12.8, 6); g.fillRect(lx - 7.4, base - 15, 14.8, 6);
+      g.beginPath(); g.arc(lx, base - 46, 5.4, 0, 7); g.fillStyle = '#ffe95e'; g.fill();
+    } else if (route.landmark === 'windmill') {
+      g.beginPath(); g.moveTo(lx - 9, base); g.lineTo(lx - 4, base - 36); g.lineTo(lx + 4, base - 36); g.lineTo(lx + 9, base); g.closePath(); g.fill();
+      g.strokeStyle = '#ffe9c9'; g.lineWidth = 3;
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + c.leg * 0.4; g.beginPath(); g.moveTo(lx, base - 40); g.lineTo(lx + Math.cos(a) * 17, base - 40 + Math.sin(a) * 17); g.stroke(); }
+    } else if (route.landmark === 'dome') {
+      g.fillRect(lx - 13, base - 24, 26, 24);
+      g.fillStyle = '#e8f4fb'; g.beginPath(); g.arc(lx, base - 24, 14, Math.PI, 0); g.fill();
+      g.strokeStyle = '#aee9ff'; g.lineWidth = 3; g.beginPath(); g.moveTo(lx + 4, base - 34); g.lineTo(lx + 19, base - 47); g.stroke();
+    } else if (route.landmark === 'bridge') {
+      g.lineWidth = 5; g.beginPath(); g.arc(lx - 4, base + 4, 26, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+      g.lineWidth = 2.4; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(lx - 4 + k * 11, base - 19 + Math.abs(k) * 4); g.lineTo(lx - 4 + k * 11, base); g.stroke(); }
+    } else if (route.landmark === 'pagoda') {
+      for (let tier = 0; tier < 3; tier++) {
+        const w = 30 - tier * 7, yy = base - tier * 16;
+        g.fillRect(lx - w / 3, yy - 13, (w * 2) / 3, 13);
+        g.fillStyle = '#e56b8c'; g.beginPath(); g.moveTo(lx - w / 2 - 3, yy - 12); g.quadraticCurveTo(lx, yy - 21, lx + w / 2 + 3, yy - 12); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(8,14,40,0.95)';
+      }
+    } else {
+      g.lineWidth = 4.4; g.beginPath(); g.moveTo(lx, base); g.lineTo(lx, base - 48); g.lineTo(lx - 30, base - 48); g.stroke();
+      g.lineWidth = 1.8; g.beginPath(); g.moveTo(lx - 24, base - 48); g.lineTo(lx - 24, base - 32); g.stroke();
+      g.fillStyle = '#b07d4f'; g.fillRect(lx - 31, base - 32, 14, 12);
+    }
+    // ferry with this crossing's cast colours + lantern string
+    const fx = x + 26 + (c.leg % 3) * 7, fy = y + 52;
+    g.fillStyle = route.hull; g.strokeStyle = INK; g.lineWidth = 1.8;
+    g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + 92, fy); g.lineTo(fx + 80, fy + 15); g.lineTo(fx + 12, fy + 15); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#fdf3d8'; rr(g, fx + 14, fy - 19, 64, 19, 4); g.fill(); g.stroke();
+    g.fillStyle = route.roof; g.beginPath(); g.moveTo(fx + 8, fy - 18); g.quadraticCurveTo(fx + 46, fy - 32, fx + 84, fy - 18); g.closePath(); g.fill(); g.stroke();
+    for (let p = 0; p < 6; p++) {
+      const px = fx + 20 + p * 10.5;
+      g.beginPath(); g.arc(px, fy - 23, 4.6, 0, 7); g.fillStyle = ['#f2c79b', '#8a6a4a', '#e07a3f', '#5a5f7a', '#58b368', '#8a5f38'][p]; g.fill();
+      g.fillStyle = coats[(p * 3 + c.leg + c.route) % coats.length]; rr(g, px - 4.4, fy - 19, 8.8, 12, 3); g.fill();
+    }
+    g.strokeStyle = 'rgba(16,20,48,0.9)'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(fx + 4, fy - 34); g.quadraticCurveTo(fx + 46, fy - 20, fx + 88, fy - 34); g.stroke();
+    for (let b = 0; b < 7; b++) { const t = b / 6; g.beginPath(); g.arc(fx + 4 + t * 84, fy - 34 + Math.sin(t * Math.PI) * 12 + 3, 2.8, 0, 7); g.fillStyle = ['#ffd23f', '#ff5d8f', '#4dd8ff'][b % 3]; g.fill(); }
+    // water lanterns + waves
+    for (let wv = 0; wv < 5; wv++) {
+      const wx = x + 14 + rnd() * (tw - 28), wy = y + 66 + rnd() * 12;
+      g.strokeStyle = 'rgba(190,230,255,0.5)'; g.lineWidth = 1.8;
+      g.beginPath(); g.arc(wx, wy, 7, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+    }
+    for (let ln = 0; ln < 3; ln++) { g.beginPath(); g.arc(x + 18 + rnd() * (tw - 36), y + 68 + rnd() * 10, 3.2, 0, 7); g.fillStyle = ['#ffd23f', '#ff5d8f', '#4dd8ff'][ln]; g.fill(); }
+    // name plate
+    g.fillStyle = 'rgba(10,14,40,0.88)'; g.fillRect(x, y + th - 20, tw, 20);
+    g.restore();
     g.strokeStyle = st.crossing === i ? '#ffe95e' : 'rgba(255,214,140,0.55)'; g.lineWidth = st.crossing === i ? 3.4 : 1.6;
     rr(g, x, y, tw, th, 10); g.stroke();
-    // mini ferry
-    g.beginPath(); g.arc(x + 26, y + 22, 10, 0, 7); g.fillStyle = '#ffedb3'; g.fill();
-    g.fillStyle = route.hull;
-    g.beginPath(); g.moveTo(x + 34, y + 56); g.lineTo(x + tw - 34, y + 56); g.lineTo(x + tw - 48, y + 70); g.lineTo(x + 48, y + 70); g.closePath(); g.fill();
-    g.fillStyle = '#fdf3d8'; rr(g, x + 58, y + 34, tw - 116, 22, 5); g.fill();
-    g.fillStyle = route.roof; g.beginPath(); g.moveTo(x + 52, y + 36); g.quadraticCurveTo(x + tw / 2, y + 20, x + tw - 52, y + 36); g.closePath(); g.fill();
-    for (let b = 0; b < 7; b++) { g.beginPath(); g.arc(x + 44 + b * ((tw - 88) / 6), y + 30 + Math.sin(b / 6 * Math.PI) * 7, 3.2, 0, 7); g.fillStyle = ['#ffd23f', '#ff5d8f', '#4dd8ff'][b % 3]; g.fill(); }
-    text(g, `${i + 1}. ${c.name}`, x + tw / 2, y + th - 17, 13.5, '#fff8e6', 'center');
+    // number badge + stars/misprints pill
+    g.beginPath(); g.arc(x + 15, y + th - 10, 10, 0, 7); g.fillStyle = GOLD; g.fill();
+    g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+    text(g, String(i + 1), x + 15, y + th - 9.4, 12, INK, 'center');
+    text(g, c.name, x + 30, y + th - 9.4, 13.5, '#fff8e6');
     const stars = st.progress[c.index] || 0;
-    text(g, stars ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '18 misprints', x + tw / 2, y + 14, 12, stars ? '#ffe95e' : 'rgba(255,248,230,0.85)', 'center');
+    g.fillStyle = 'rgba(10,14,40,0.85)'; rr(g, x + tw - 76, y + 6, 70, 18, 9); g.fill();
+    g.strokeStyle = 'rgba(255,214,140,0.7)'; g.lineWidth = 1.4; rr(g, x + tw - 76, y + 6, 70, 18, 9); g.stroke();
+    text(g, stars ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '18 lies', x + tw - 41, y + 15.4, 11.5, stars ? '#ffe95e' : '#ffeec2', 'center');
     st.atlasRects.push({ x, y, w: tw, h: th, index: i });
   });
-  text(g, 'Click a crossing to sail it · ESC for title', 640, 706, 15, '#cdd8ff', 'center', 'normal');
+  text(g, 'Click a crossing to sail it · ESC for title · A for atlas', 640, 686, 15, '#cdd8ff', 'center', 'normal');
+  text(g, '18 misprints on every card above — 36 × 18 = 648 proven', 640, 706, 14, GOLD, 'center');
 }
 
 export function drawClearModal(g, st) {
