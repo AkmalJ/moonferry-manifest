@@ -166,11 +166,10 @@ function onClick(x, y) {
   audio.ensure();
   if (st.screen === 'play' && syncTimer()) return;
   if (!(st.screen === 'play' && panelAt(x, y))) audio.click();
-  // Visible BACK first, on every screen, exactly on its drawn rect.
-  if (inRect(x, y, st.buttons.back)) {
+  // BACK exists only on atlas/codex menu screens, exactly on its rect.
+  if ((st.screen === 'atlas' || st.screen === 'codex') && inRect(x, y, st.buttons.back)) {
     if (st.screen === 'codex') closeCodex();
-    else if (st.screen === 'atlas') st.screen = st.returnTo;
-    else if (st.screen !== 'title') { st.pausedAt = 0; st.screen = 'title'; }
+    else st.screen = st.returnTo;
     return;
   }
   if (st.screen === 'title') {

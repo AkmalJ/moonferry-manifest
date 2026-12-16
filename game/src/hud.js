@@ -27,11 +27,21 @@ function text(g, s, x, y, size, color = PAPER, align = 'left', weight = 'bold', 
   g.fillStyle = color; g.font = `${weight} ${size}px ${font}`; g.textAlign = align; g.textBaseline = 'middle';
   g.fillText(s, x, y);
 }
+// Fit text inside its own measured box: shrink the font, never let a
+// label spill past a card, pill or rail edge (v23 neatness pass).
+function fitText(g, s, x, y, size, maxW, color = PAPER, align = 'left', weight = 'bold', minSize = 8) {
+  let fitted = size;
+  g.font = `${weight} ${fitted}px Georgia, serif`;
+  while (g.measureText(s).width > maxW && fitted > minSize) {
+    fitted -= 0.5;
+    g.font = `${weight} ${fitted}px Georgia, serif`;
+  }
+  text(g, s, x, y, fitted, color, align, weight);
+  return fitted;
+}
 
-// One unmistakable BACK button on every screen, drawn last by each
-// screen: opaque gold, ink text, hard outline and shadow. The old atlas
-// button was translucent at the very bottom edge and codex/clear/time-up
-// had no visible back button at all — players could not see the way out.
+// BACK belongs only to menu screens that need a way out (atlas and
+// codex). Title and live gameplay carry no BACK button (Akmal, v23).
 export function drawBackButton(g, st, x = 14, y = 668, w = 132, h = 42) {
   g.save();
   g.shadowColor = 'rgba(0,0,0,0.65)'; g.shadowBlur = 10; g.shadowOffsetY = 3;
@@ -135,13 +145,13 @@ export function drawTopHud(g, st) {
   for (const dx of [438, 646, 782, 966]) {
     g.beginPath(); g.moveTo(dx, 16); g.lineTo(dx, 50); g.stroke();
   }
-  text(g, 'MOONFERRY MANIFEST', 32, 23, 19, GOLD);
-  text(g, `${route.name} · “${c.name}”`, 32, 44, 13, '#dbe4ff', 'left', 'normal');
+  fitText(g, 'MOONFERRY MANIFEST', 32, 23, 19, 246, GOLD);
+  fitText(g, `${route.name} · “${c.name}”`, 32, 44, 13, 246, '#dbe4ff', 'left', 'normal', 10);
   // mode chip carries its rule, so the mode teaches itself in-frame
   g.fillStyle = 'rgba(255,93,143,0.30)'; rr(g, 288, 13, 138, 40, 14); g.fill();
   g.strokeStyle = '#ff5d8f'; g.lineWidth = 1.8; rr(g, 288, 13, 138, 40, 14); g.stroke();
-  text(g, `✦ ${c.mode.name.toUpperCase()}`, 357, 25, 13.5, '#ffe3ee', 'center');
-  text(g, MODE_RULE[c.mode.id], 357, 43, 11.5, '#ffd7e6', 'center', 'normal');
+  fitText(g, `✦ ${c.mode.name.toUpperCase()}`, 357, 25, 13.5, 128, '#ffe3ee', 'center');
+  fitText(g, MODE_RULE[c.mode.id], 357, 43, 11.5, 128, '#ffd7e6', 'center', 'normal', 9.5);
   // giant counter pill: the one dominant number
   const left = st.diffs.length - st.found.size;
   g.save();
@@ -169,7 +179,7 @@ export function drawTopHud(g, st) {
   text(g, 'TIME', 830, 19, 11, GOLD, 'center');
   text(g, `${mm}:${ss}`, 830, 42, 25, st.timeLeft < 30 ? '#ff8a7a' : PAPER, 'center');
   text(g, 'SCORE', 918, 19, 11, GOLD, 'center');
-  text(g, st.score.toLocaleString('en-US'), 918, 42, 25, PAPER, 'center');
+  fitText(g, st.score.toLocaleString('en-US'), 918, 42, 25, 88, PAPER, 'center', 'bold', 15);
   // controls: three icon pills, each icon + name + key, all clickable
   const controls = [
     { id: 'hint', x: 972, label: 'HINT', value: `${st.hints} · H`, on: st.hints > 0, fill: 'rgba(255,233,94,0.16)', edge: st.hints > 0 ? '#ffe95e' : 'rgba(160,168,200,0.5)', color: st.hints > 0 ? '#fff3a6' : '#a0a8c8' },
@@ -200,7 +210,7 @@ export function drawPanelFrame(g, px) {
 export function drawPanelRibbon(g, px, label) {
   g.fillStyle = 'rgba(20,26,56,0.94)'; rr(g, px + 14, 70, 286, 31, 9); g.fill();
   g.strokeStyle = 'rgba(255,184,77,0.9)'; g.lineWidth = 1.8; rr(g, px + 14, 70, 286, 31, 9); g.stroke();
-  text(g, label, px + 28, 86, 16.5, '#ffeec2');
+  fitText(g, label, px + 28, 86, 16.5, 258, '#ffeec2', 'left', 'bold', 13.5);
 }
 
 export function drawMarkers(g, st, px) {
@@ -339,12 +349,12 @@ export function drawFooter(g, st) {
   const hiding = `${st.diffs.length - foundList.length} STILL HIDING`;
   g.fillStyle = 'rgba(255,93,143,0.22)'; rr(g, 400, 597, 148, 21, 10.5); g.fill();
   g.strokeStyle = '#ff5d8f'; g.lineWidth = 1.6; rr(g, 400, 597, 148, 21, 10.5); g.stroke();
-  text(g, hiding, 474, 608, 12.5, '#ffd7e6', 'center');
-  drawBackButton(g, st, 214, 596, 104, 25);
+  fitText(g, hiding, 474, 608, 12.5, 138, '#ffd7e6', 'center');
+  if (st.buttons) delete st.buttons.back;
   if (lastTwo.length) {
     lastTwo.forEach((d, i) => {
       const n = st.diffs.indexOf(d) + 1;
-      text(g, `${n}. ${d.phrase}`, 34, 634 + i * 22, 18, '#fff8e6');
+      fitText(g, `${n}. ${d.phrase}`, 34, 634 + i * 22, 18, 504, '#fff8e6', 'left', 'bold', 13);
     });
   } else {
     text(g, 'Two manifests, one ferry.', 34, 634, 18, '#fff8e6');
@@ -363,7 +373,7 @@ export function drawFooter(g, st) {
     const x = 34 + i * 128;
     g.fillStyle = 'rgba(255,255,255,0.07)'; rr(g, x, 672, 120, 32, 16); g.fill();
     g.strokeStyle = color; g.lineWidth = 1.8; rr(g, x, 672, 120, 32, 16); g.stroke();
-    text(g, label, x + 60, i === 0 ? 686 : 689, 15, color, 'center');
+    fitText(g, label, x + 60, i === 0 ? 686 : 689, 15, 108, color, 'center', 'bold', 11);
     if (i === 3) st.hudButtons.codex = { x, y: 672, w: 120, h: 32 };
     if (i === 0) {
       g.fillStyle = 'rgba(255,255,255,0.16)'; rr(g, x + 14, 696, 92, 4.5, 2.25); g.fill();
@@ -380,7 +390,7 @@ export function drawFooter(g, st) {
     g.fillStyle = 'rgba(255,93,143,0.34)'; rr(g, 996, 595, 256, 25, 12.5); g.fill();
     g.restore();
     g.strokeStyle = '#ff5d8f'; g.lineWidth = 2.2; rr(g, 996, 595, 256, 25, 12.5); g.stroke();
-    text(g, `👑 EVIDENCE LEAD: ${FERRYMEN[lead].name.replace(' the Clerk', '')} · ${evs[lead]}`, 1124, 608, 14, '#ffe3ee', 'center');
+    fitText(g, `👑 EVIDENCE LEAD: ${FERRYMEN[lead].name.replace(' the Clerk', '')} · ${evs[lead]}`, 1124, 608, 14, 244, '#ffe3ee', 'center', 'bold', 11);
   }
   FERRYMEN.forEach((f, i) => {
     const cx = 568 + i * 114, cy = 624, ev = evs[i];
@@ -398,7 +408,7 @@ export function drawFooter(g, st) {
     g.strokeStyle = isLead ? '#ffe95e' : hot ? '#ff5d8f' : 'rgba(255,214,140,0.45)';
     g.lineWidth = isLead ? 3.6 : hot ? 2.6 : 1.6;
     rr(g, cx, cy, 108, 80, 10); g.stroke();
-    ferrymanPortrait(g, f, cx + 54, cy + 23, 0.74);
+    ferrymanPortrait(g, f, cx + 54, cy + 20, 0.66);
     if (isLead) {
       // LEAD ribbon + crown badge: the leader reads at a glance, even small
       g.fillStyle = '#ffe95e'; rr(g, cx + 3, cy + 3, 39, 17, 8); g.fill();
@@ -408,15 +418,11 @@ export function drawFooter(g, st) {
       g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
       text(g, '👑', cx + 96, cy + 11.5, 12.5, INK, 'center');
     }
-    text(g, f.name.replace(' the Clerk', ''), cx + 54, cy + 55, 16.5, '#fff8e6', 'center');
-    // signature pair fitted to card width (long pairs were clipped)
-    const sig = f.signs.join(' + ');
-    let sigSize = 12.5;
-    g.font = `bold ${sigSize}px Georgia, serif`;
-    while (g.measureText(sig).width > 102 && sigSize > 9) { sigSize -= 0.5; g.font = `bold ${sigSize}px Georgia, serif`; }
-    text(g, sig, cx + 54, cy + 67, sigSize, GOLD, 'center');
+    fitText(g, f.name.replace(' the Clerk', ''), cx + 54, cy + 50, 16.5, 100, '#fff8e6', 'center', 'bold', 12);
+    // signature pair fitted inside the card, clear of the evidence dots
+    fitText(g, f.signs.join(' + '), cx + 54, cy + 62, 11.5, 100, GOLD, 'center', 'bold', 8.5);
     for (let d = 0; d < 6; d++) {
-      g.beginPath(); g.arc(cx + 27 + d * 11, cy + 73.5, isLead ? 4.2 : 3.6, 0, 7);
+      g.beginPath(); g.arc(cx + 27 + d * 11, cy + 73, isLead ? 4.2 : 3.6, 0, 7);
       g.fillStyle = d < ev ? '#ff5d8f' : 'rgba(255,255,255,0.22)'; g.fill();
       if (isLead && d < ev) { g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.stroke(); }
     }
@@ -426,7 +432,11 @@ export function drawFooter(g, st) {
 export function drawPops(g, st) {
   for (const p of st.pops) {
     g.save(); g.globalAlpha = Math.max(0, 1 - p.age / 1.5);
-    text(g, p.text, p.x, Math.max(88, p.y - p.age * 44), p.size || 24, p.color, 'center');
+    const size = p.size || 24;
+    g.font = `bold ${size}px Georgia, serif`;
+    const half = g.measureText(p.text).width / 2;
+    const x = Math.max(half + 10, Math.min(W - half - 10, p.x));
+    text(g, p.text, x, Math.max(88, p.y - p.age * 44), size, p.color, 'center');
     g.restore();
   }
   if (st.flash) {
@@ -507,7 +517,7 @@ export function drawTitle(g, st, scene) {
     const x = 56 + (i % 2) * 208, y = 228 + Math.floor(i / 2) * 44;
     g.fillStyle = 'rgba(20,26,64,0.92)'; rr(g, x, y, 196, 36, 18); g.fill();
     g.strokeStyle = GOLD; g.lineWidth = 2; rr(g, x, y, 196, 36, 18); g.stroke();
-    text(g, p, x + 98, y + 19, 16.5, '#ffeec2', 'center');
+    fitText(g, p, x + 98, y + 19, 16.5, 184, '#ffeec2', 'center', 'bold', 13);
   });
   // manifest scroll foreground: how it plays in three beats
   plaque(g, 250, 548, 780, 118, 'rgba(253,243,216,0.98)');
@@ -515,8 +525,8 @@ export function drawTitle(g, st, scene) {
   const beats = [['1 · COMPARE', 'Departure vs arrival'], ['2 · SPOT 18 LIES', '20 tell kinds, −5s a miss'], ['3 · ACCUSE', 'Evidence dots name the forger']];
   beats.forEach(([a, b], i) => {
     const x = 386 + i * 254;
-    text(g, a, x, 602, 19, INK, 'center');
-    text(g, b, x, 628, 14.5, '#4a4460', 'center', 'normal');
+    fitText(g, a, x, 602, 19, 232, INK, 'center', 'bold', 15);
+    fitText(g, b, x, 628, 14.5, 232, '#4a4460', 'center', 'normal', 11.5);
     if (i < 2) text(g, '›', x + 127, 606, 30, '#c9973f', 'center');
   });
   // suspect row flanking the scroll
@@ -530,17 +540,16 @@ export function drawTitle(g, st, scene) {
   const btn = (x, label, fill) => {
     g.fillStyle = fill; rr(g, x, 678, 236, 36, 12); g.fill();
     g.strokeStyle = INK; g.lineWidth = 2.6; rr(g, x, 678, 236, 36, 12); g.stroke();
-    text(g, label, x + 118, 697, 19, INK, 'center');
+    fitText(g, label, x + 118, 697, 19, 220, INK, 'center', 'bold', 15);
     return { x, y: 678, w: 236, h: 36 };
   };
   st.buttons = { start: btn(258, '▶  SET SAIL', '#ffd23f'), atlas: btn(522, '72-CROSSING ATLAS', '#9fe8c0'), codex: btn(786, '20-KIND CODEX', '#ffb3c7') };
-  drawBackButton(g, st, 14, 678, 132, 36);
 }
 
 export function drawAtlas(g, st) {
   drawBackground(g);
   text(g, 'THE 72-CROSSING ATLAS', 640, 29, 33, GOLD, 'center');
-  text(g, `6 routes × 12 crossings · ${TOTAL_MISPRINTS.toLocaleString('en-US')} misprints · 20 tell kinds · 6 modes · 6 ferrymen — every crossing proven below`, 640, 56, 17.5, '#fff8e6', 'center');
+  fitText(g, `6 routes × 12 crossings · ${TOTAL_MISPRINTS.toLocaleString('en-US')} misprints · 20 tell kinds · 6 modes · 6 ferrymen — every crossing proven below`, 640, 56, 17.5, 1240, '#fff8e6', 'center', 'bold', 14);
   const x0 = 148, y0 = 70, tw = 88, th = 94, gap = 5;
   st.atlasRects = [];
   // v18 route grouping: a tinted band + accent spine per route row, so
@@ -557,11 +566,11 @@ export function drawAtlas(g, st) {
     g.strokeStyle = route.accent; g.lineWidth = 2.6; rr(g, 14, y, 126, th, 12); g.stroke();
     g.fillStyle = route.accent; rr(g, 14, y, 7, th, 3); g.fill();
     const words = route.name.toUpperCase().split(' ');
-    text(g, `ROUTE ${r + 1}`, 80, y + 15, 11, route.accent, 'center');
-    text(g, words[0], 80, y + 34, 16.5, route.accent, 'center');
-    text(g, words.slice(1).join(' '), 80, y + 55, 16.5, '#fff8e6', 'center');
-    text(g, `✦ ${route.landmark} ✦`, 80, y + 74, 13, '#cdd8ff', 'center', 'normal');
-    text(g, '12 crossings · 216 lies', 80, y + 88, 11.5, '#ffeec2', 'center');
+    fitText(g, `ROUTE ${r + 1}`, 80, y + 14, 11, 112, route.accent, 'center');
+    fitText(g, words[0], 80, y + 33, 16.5, 112, route.accent, 'center', 'bold', 12);
+    fitText(g, words.slice(1).join(' '), 80, y + 53, 16.5, 112, '#fff8e6', 'center', 'bold', 12);
+    fitText(g, `✦ ${route.landmark} ✦`, 80, y + 72, 13, 112, '#cdd8ff', 'center', 'normal', 10.5);
+    fitText(g, '12 crossings · 216 lies', 80, y + 87, 11.5, 116, '#ffeec2', 'center', 'bold', 9.5);
   });
   const coats = ['#e4572e', '#2e86ab', '#f2c14e', '#7fb069', '#bc4b8c', '#5e60ce', '#e07a5f', '#3d8bfd'];
   CROSSINGS.forEach((c, i) => {
@@ -782,22 +791,22 @@ export function drawAtlas(g, st) {
     g.strokeStyle = st.crossing === i ? '#ffe95e' : route.accent; g.lineWidth = st.crossing === i ? 3.4 : 1.7;
     rr(g, x, y, tw, th, 10); g.stroke(); g.restore();
     // number badge + stars/misprints pill
-    g.beginPath(); g.arc(x + 11.5, y + th - 11.5, 9.6, 0, 7); g.fillStyle = GOLD; g.fill();
-    g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
-    text(g, String(i + 1), x + 11.5, y + th - 10.9, 11, INK, 'center');
-    text(g, c.name, x + 23.5, y + th - 10.9, c.name.length > 13 ? 9.7 : c.name.length > 11 ? 10.5 : 11.4, '#fff8e6');
+    g.beginPath(); g.arc(x + 10.5, y + th - 11.5, 8.8, 0, 7); g.fillStyle = GOLD; g.fill();
+    g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke();
+    fitText(g, String(i + 1), x + 10.5, y + th - 10.9, 10.5, 15, INK, 'center', 'bold', 8.5);
+    fitText(g, c.name, x + 21.5, y + th - 10.9, 11.2, tw - 25, '#fff8e6', 'left', 'bold', 7.8);
     const stars = st.progress[c.index] || 0;
     g.fillStyle = 'rgba(10,14,40,0.85)'; rr(g, x + tw - 44, y + 26, 40, 16, 8); g.fill();
     g.strokeStyle = 'rgba(255,214,140,0.7)'; g.lineWidth = 1.4; rr(g, x + tw - 44, y + 26, 40, 16, 8); g.stroke();
-    text(g, stars ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '18 lies', x + tw - 24, y + 34.4, 10.5, stars ? '#ffe95e' : '#ffeec2', 'center');
+    fitText(g, stars ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '18 lies', x + tw - 24, y + 34.4, 10.5, 36, stars ? '#ffe95e' : '#ffeec2', 'center', 'bold', 9);
     // mode tag: named rule variety on every catalogue card
     g.fillStyle = 'rgba(140,47,57,0.92)'; rr(g, x + 4, y + 5, 54, 17, 8); g.fill();
     g.strokeStyle = 'rgba(255,214,140,0.85)'; g.lineWidth = 1.3; rr(g, x + 4, y + 5, 54, 17, 8); g.stroke();
-    text(g, c.mode.tag, x + 31, y + 13.8, 10.5, '#ffeec2', 'center');
+    fitText(g, c.mode.tag, x + 31, y + 13.8, 10.5, 50, '#ffeec2', 'center', 'bold', 9);
     st.atlasRects.push({ x, y, w: tw, h: th, index: i });
   });
-  text(g, `Modes: ${MODES.map(m => m.name).join(' · ')} — click a crossing to sail it`, 640, 683, 15.5, '#cdd8ff', 'center', 'normal');
-  text(g, '18 misprints on every card above — 72 × 18 = 1,296 proven', 640, 704, 15, GOLD, 'center');
+  fitText(g, `Modes: ${MODES.map(m => m.name).join(' · ')} — click a crossing to sail it`, 706, 683, 15.5, 1080, '#cdd8ff', 'center', 'normal', 12.5);
+  fitText(g, '18 misprints on every card above — 72 × 18 = 1,296 proven', 706, 704, 15, 1080, GOLD, 'center', 'bold', 12.5);
   st.buttons = {};
   drawBackButton(g, st, 14, 668, 132, 42);
 }
@@ -812,7 +821,7 @@ export function drawCodex(g, st) {
   text(g, 'THE TELL CODEX', 34, 38, 38, GOLD);
   text(g, '20 KINDS OF MISPRINT', 1246, 34, 24, '#fff8e6', 'right');
   const caught = TELLS.filter(t => st.diffs.some(d => d.tell === t.id && st.found.has(d.id))).length;
-  text(g, `each entry: the departure manifest, then the arrival lie — ${caught} of 20 kinds caught this crossing · counts across all ${TOTAL_MISPRINTS} misprints`, 34, 70, 15.5, '#cdd8ff', 'left', 'normal');
+  fitText(g, `each entry: the departure manifest, then the arrival lie — ${caught} of 20 kinds caught this crossing · counts across all ${TOTAL_MISPRINTS} misprints`, 34, 70, 15.5, 1030, '#cdd8ff', 'left', 'normal', 12.5);
   text(g, 'BACK or ESC to return', 1246, 66, 14, '#ffb3c7', 'right', 'normal');
   g.strokeStyle = 'rgba(255,184,77,0.85)'; g.lineWidth = 2.6; g.lineCap = 'round';
   g.beginPath(); g.moveTo(34, 82); g.lineTo(1246, 82); g.stroke();
@@ -833,7 +842,7 @@ export function drawCodex(g, st) {
     g.strokeStyle = t.color; g.lineWidth = 2.2; rr(g, x, y, cw, ch, 12); g.stroke();
     g.strokeStyle = 'rgba(255,238,194,0.28)'; g.lineWidth = 1.1; rr(g, x + 4, y + 4, cw - 8, ch - 8, 9); g.stroke();
     g.fillStyle = t.color; rr(g, x, y + 12, 5, ch - 24, 2.5); g.fill();
-    text(g, `${i + 1} · ${t.label}`, x + 14, y + 20, 16, '#fff8e6');
+    fitText(g, `${i + 1} · ${t.label}`, x + 14, y + 20, 16, 160, '#fff8e6', 'left', 'bold', 12.5);
     // count pill: honest total + bar scaled to the largest kind (144)
     g.fillStyle = 'rgba(8,12,38,0.92)'; rr(g, x + cw - 58, y + 8, 48, 24, 12); g.fill();
     g.strokeStyle = t.color; g.lineWidth = 1.6; rr(g, x + cw - 58, y + 8, 48, 24, 12); g.stroke();
@@ -884,9 +893,9 @@ export function drawCodex(g, st) {
     // phrase plate: the teaching line sits on its own ledger strip
     g.fillStyle = 'rgba(8,12,38,0.88)'; rr(g, x + 12, y + 109, cw - 24, 20, 10); g.fill();
     g.strokeStyle = 'rgba(255,214,140,0.5)'; g.lineWidth = 1.2; rr(g, x + 12, y + 109, cw - 24, 20, 10); g.stroke();
-    text(g, phraseFor(t.id, CODEX_LABEL[t.id]), x + cw / 2, y + 119.5, 13.5, '#ffeec2', 'center', 'normal');
+    fitText(g, phraseFor(t.id, CODEX_LABEL[t.id]), x + cw / 2, y + 119.5, 13.5, cw - 36, '#ffeec2', 'center', 'normal', 11);
   });
-  text(g, `20 kinds · ${TOTAL_MISPRINTS.toLocaleString('en-US')} misprints · 72 crossings · 6 ferrymen — every count above is generated, not claimed`, 706, 688, 15, GOLD, 'center');
+  fitText(g, `20 kinds · ${TOTAL_MISPRINTS.toLocaleString('en-US')} misprints · 72 crossings · 6 ferrymen — every count above is generated, not claimed`, 706, 688, 15, 1080, GOLD, 'center', 'bold', 12.5);
   st.buttons = {};
   drawBackButton(g, st, 14, 668, 132, 42);
 }
@@ -903,13 +912,13 @@ export function drawClearModal(g, st) {
   plaque(g, 190, 66, 900, 588, 'rgba(22,28,68,0.98)');
   const c = CROSSINGS[st.crossing];
   text(g, 'CROSSING CLEARED!', 640, 112, 42, GOLD, 'center');
-  text(g, `“${c.name}” · all 18 misprints found · score ${st.score.toLocaleString('en-US')} · ${'★'.repeat(st.starsEarned)}${'☆'.repeat(3 - st.starsEarned)}`, 640, 150, 19, '#fff8e6', 'center');
+  fitText(g, `“${c.name}” · all 18 misprints found · score ${st.score.toLocaleString('en-US')} · ${'★'.repeat(st.starsEarned)}${'☆'.repeat(3 - st.starsEarned)}`, 640, 150, 19, 850, '#fff8e6', 'center', 'bold', 15);
   if (st.accused == null) {
-    text(g, 'Now accuse the forger. Evidence dots show whose signature tells you found.', 640, 184, 17, '#cdd8ff', 'center', 'normal');
+    fitText(g, 'Now accuse the forger. Evidence dots show whose signature tells you found.', 640, 184, 17, 850, '#cdd8ff', 'center', 'normal', 14);
   } else if (st.accused === c.culprit) {
-    text(g, `⚖ ${FERRYMEN[c.culprit].name} confesses! “${FERRYMEN[c.culprit].motto}” +500 bonus`, 640, 184, 19, '#9fe8c0', 'center');
+    fitText(g, `⚖ ${FERRYMEN[c.culprit].name} confesses! “${FERRYMEN[c.culprit].motto}” +500 bonus`, 640, 184, 19, 850, '#9fe8c0', 'center', 'bold', 15);
   } else {
-    text(g, `⚖ Wrong ferryman — it was ${FERRYMEN[c.culprit].name}. “${FERRYMEN[c.culprit].motto}”`, 640, 184, 19, '#ffb3a0', 'center');
+    fitText(g, `⚖ Wrong ferryman — it was ${FERRYMEN[c.culprit].name}. “${FERRYMEN[c.culprit].motto}”`, 640, 184, 19, 850, '#ffb3a0', 'center', 'bold', 15);
   }
   if (st.accused != null) {
     // Verdict sheet: the guilty ferryman, every one of the 18 lies listed,
@@ -918,9 +927,9 @@ export function drawClearModal(g, st) {
     g.fillStyle = 'rgba(253,243,216,0.98)'; rr(g, 232, 206, 816, 356, 16); g.fill();
     g.strokeStyle = GOLD; g.lineWidth = 3; rr(g, 232, 206, 816, 356, 16); g.stroke();
     ferrymanPortrait(g, culprit, 330, 322, 2.1);
-    text(g, culprit.name, 330, 428, 23, INK, 'center');
-    text(g, culprit.role, 330, 454, 15, '#4a4460', 'center', 'normal');
-    text(g, `“${culprit.motto}”`, 330, 480, 14.5, '#8c2f39', 'center', 'normal');
+    fitText(g, culprit.name, 330, 428, 23, 190, INK, 'center', 'bold', 17);
+    fitText(g, culprit.role, 330, 454, 15, 190, '#4a4460', 'center', 'normal', 12);
+    fitText(g, `“${culprit.motto}”`, 330, 480, 14.5, 196, '#8c2f39', 'center', 'normal', 11.5);
     g.save(); g.translate(330, 392); g.rotate(-0.16);
     g.strokeStyle = win ? '#c0392b' : '#6b7280'; g.lineWidth = 4; rr(g, -86, -24, 172, 48, 8); g.stroke();
     text(g, win ? 'GUILTY' : 'IT WAS HIM', 0, 1, 32, win ? '#c0392b' : '#6b7280', 'center');
@@ -932,21 +941,20 @@ export function drawClearModal(g, st) {
       g.beginPath(); g.arc(x + 10, y, 10, 0, 7); g.fillStyle = tell.color; g.fill();
       g.strokeStyle = INK; g.lineWidth = 1.6; g.stroke();
       text(g, String(i + 1), x + 10, y + 0.6, 11, INK, 'center');
-      text(g, d.phrase, x + 27, y + 0.6, 13.5, INK, 'left', 'normal');
+      fitText(g, d.phrase, x + 27, y + 0.6, 13.5, 248, INK, 'left', 'normal', 11);
     });
-    text(g, `Score ${st.score.toLocaleString('en-US')} · wrong presses ${st.wrong} · best streak ×${st.bestStreak} · ${win ? '+500 accusation bonus' : 'no accusation bonus'}`, 640, 542, 15.5, '#4a4460', 'center', 'normal');
+    fitText(g, `Score ${st.score.toLocaleString('en-US')} · wrong presses ${st.wrong} · best streak ×${st.bestStreak} · ${win ? '+500 accusation bonus' : 'no accusation bonus'}`, 640, 542, 15.5, 780, '#4a4460', 'center', 'normal', 12.5);
     st.accuseRects = [];
     const btn2 = (x, label, fill) => {
       g.fillStyle = fill; rr(g, x, 578, 250, 50, 13); g.fill();
       g.strokeStyle = INK; g.lineWidth = 2.6; rr(g, x, 578, 250, 50, 13); g.stroke();
-      text(g, label, x + 125, 604, 19, INK, 'center');
+      fitText(g, label, x + 125, 604, 19, 234, INK, 'center', 'bold', 15);
       return { x, y: 578, w: 250, h: 50 };
     };
     st.buttons = {
       next: btn2(372, st.crossing >= 71 ? '↺  SAIL AGAIN' : 'NEXT CROSSING ▶', '#ffd23f'),
       atlas: btn2(658, '72-CROSSING ATLAS', '#9fe8c0'),
     };
-    drawBackButton(g, st, 14, 668, 132, 42);
     return;
   }
   st.accuseRects = [];
@@ -965,16 +973,16 @@ export function drawClearModal(g, st) {
     g.fillStyle = med; g.fillRect(x + 2, y + 8, 108, 108);
     ferrymanPortrait(g, f, x + 56, y + 66, 1.25);
     const evs2 = FERRYMEN.map((ff, ii) => evidenceFor(st, ii));
-    if (ev > 0 && ev === Math.max(...evs2)) text(g, '★ EVIDENCE LEAD', x + 10, y + 18, 12, '#ffe95e', 'left');
-    text(g, f.name, x + 104, y + 34, 20, '#fff8e6');
-    text(g, f.role, x + 104, y + 58, 14, '#cdd8ff', 'left', 'normal');
+    if (ev > 0 && ev === Math.max(...evs2)) fitText(g, '★ EVIDENCE LEAD', x + 10, y + 18, 12, 130, '#ffe95e', 'left', 'bold', 10);
+    fitText(g, f.name, x + 104, y + 34, 20, 146, '#fff8e6', 'left', 'bold', 15);
+    fitText(g, f.role, x + 104, y + 58, 14, 146, '#cdd8ff', 'left', 'normal', 11.5);
     // signature tell chips in tell colours
     f.signs.forEach((sid, si) => {
       const tell = TELLS.find(t => t.id === sid);
       const cx2 = x + 104 + si * 88;
       g.fillStyle = 'rgba(10,14,40,0.85)'; rr(g, cx2, y + 72, 84, 20, 10); g.fill();
       g.strokeStyle = tell.color; g.lineWidth = 1.8; rr(g, cx2, y + 72, 84, 20, 10); g.stroke();
-      text(g, tell.label, cx2 + 42, y + 82.5, 10, tell.color, 'center');
+      fitText(g, tell.label, cx2 + 42, y + 82.5, 10, 78, tell.color, 'center', 'bold', 8.5);
     });
     for (let d = 0; d < 8; d++) {
       g.beginPath(); g.arc(x + 108 + d * 17, y + 108, 6, 0, 7);
@@ -990,14 +998,13 @@ export function drawClearModal(g, st) {
   const btn = (x, label, fill) => {
     g.fillStyle = fill; rr(g, x, 578, 250, 50, 13); g.fill();
     g.strokeStyle = INK; g.lineWidth = 2.6; rr(g, x, 578, 250, 50, 13); g.stroke();
-    text(g, label, x + 125, 604, 19, INK, 'center');
+    fitText(g, label, x + 125, 604, 19, 234, INK, 'center', 'bold', 15);
     return { x, y: 578, w: 250, h: 50 };
   };
   st.buttons = {
     next: btn(372, st.crossing >= 71 ? '↺  SAIL AGAIN' : 'NEXT CROSSING ▶', '#ffd23f'),
     atlas: btn(658, '72-CROSSING ATLAS', '#9fe8c0'),
   };
-  drawBackButton(g, st, 14, 668, 132, 42);
 }
 
 export function drawTimeUpModal(g, st) {
@@ -1005,17 +1012,16 @@ export function drawTimeUpModal(g, st) {
   plaque(g, 330, 150, 620, 420, 'rgba(22,28,68,0.98)');
   const c = CROSSINGS[st.crossing];
   text(g, '🔔 THE BELL RINGS!', 640, 212, 42, '#ff8a7a', 'center');
-  text(g, `“${c.name}” sailed without you.`, 640, 258, 20, '#fff8e6', 'center');
-  text(g, `You caught ${st.found.size} of 18 misprints · ${18 - st.found.size} still hiding`, 640, 302, 19, '#cdd8ff', 'center', 'normal');
-  text(g, `score ${st.score.toLocaleString('en-US')} · wrong presses ${st.wrong} · best streak ×${st.bestStreak}`, 640, 338, 16, '#ffb3c7', 'center', 'normal');
-  text(g, 'The forger keeps this manifest — sail it again and catch every lie.', 640, 384, 16.5, GOLD, 'center', 'normal');
+  fitText(g, `“${c.name}” sailed without you.`, 640, 258, 20, 570, '#fff8e6', 'center', 'bold', 16);
+  fitText(g, `You caught ${st.found.size} of 18 misprints · ${18 - st.found.size} still hiding`, 640, 302, 19, 570, '#cdd8ff', 'center', 'normal', 15);
+  fitText(g, `score ${st.score.toLocaleString('en-US')} · wrong presses ${st.wrong} · best streak ×${st.bestStreak}`, 640, 338, 16, 570, '#ffb3c7', 'center', 'normal', 13);
+  fitText(g, 'The forger keeps this manifest — sail it again and catch every lie.', 640, 384, 16.5, 570, GOLD, 'center', 'normal', 13.5);
   const btn = (x, label, fill) => {
     g.fillStyle = fill; rr(g, x, 440, 250, 54, 13); g.fill();
     g.strokeStyle = INK; g.lineWidth = 2.6; rr(g, x, 440, 250, 54, 13); g.stroke();
-    text(g, label, x + 125, 468, 19, INK, 'center');
+    fitText(g, label, x + 125, 468, 19, 234, INK, 'center', 'bold', 15);
     return { x, y: 440, w: 250, h: 54 };
   };
   st.accuseRects = [];
   st.buttons = { retry: btn(372, '↺  SAIL IT AGAIN', '#ffd23f'), atlas: btn(658, '72-CROSSING ATLAS', '#9fe8c0') };
-  drawBackButton(g, st, 14, 668, 132, 42);
 }
